@@ -989,56 +989,67 @@ public class ItemUtil {
             else if (atr.equals(ARMOR_TOUGHNESS)) return 0.1d;
             else if (atr.equals(MOVEMENT_SPEED)) return -0.1d;
             else if (atr.equals(WATER_MOVEMENT_EFFICIENCY)) return -0.1d;
+
         } else if (ti == ItemType.COPPER_INGOT) {//more kick, less mining
             if (atr.equals(ATTACK_KNOCKBACK)) return 0.2d;
             else if (atr.equals(ATTACK_SPEED)) return 0.1d;
             else if (atr.equals(BLOCK_BREAK_SPEED)) return -0.1d;
             else if (atr.equals(GRAVITY)) return -0.1d;
+
         } else if (ti == ItemType.GOLD_INGOT) {//more health, less light
             if (atr.equals(MAX_HEALTH)) return 0.1d;
             else if (atr.equals(GRAVITY)) return 0.1d;
-            else if (atr.equals(SNEAKING_SPEED)) return -0.1d;
+            else if (atr.equals(SNEAKING_SPEED)) return -0.2d;
             else if (atr.equals(BLOCK_BREAK_SPEED)) return 0.1d;
+
         } else if (ti == ItemType.AMETHYST_SHARD) {//more attack, less defense
             if (atr.equals(ATTACK_DAMAGE)) return 0.1d;
             else if (atr.equals(ARMOR)) return -0.2d;
-            else if (atr.equals(BLOCK_INTERACTION_RANGE)) return 0.1d;
-            else if (atr.equals(ENTITY_INTERACTION_RANGE)) return 0.1d;
+            else if (atr.equals(ATTACK_KNOCKBACK)) return -0.1d;
+
         } else if (ti == ItemType.DIAMOND) {//buffs armor and damage
-            if (atr.equals(ARMOR)) return 0.05d;
+            if (atr.equals(ARMOR)) return 0.1d;
             else if (atr.equals(ARMOR_TOUGHNESS)) return 0.1d;
             else if (atr.equals(ATTACK_DAMAGE)) return 0.05d;
-            else if (atr.equals(KNOCKBACK_RESISTANCE)) return -0.1d;
+            else if (atr.equals(BLOCK_INTERACTION_RANGE)) return -0.1d;
+            else if (atr.equals(ENTITY_INTERACTION_RANGE)) return -0.1d;
+
         } else if (ti == ItemType.EMERALD) {//more mobility, less damage
-            if (atr.equals(MOVEMENT_SPEED)) return 0.1d;
-            else if (atr.equals(ARMOR_TOUGHNESS)) return 0.1d;
-            else if (atr.equals(ATTACK_DAMAGE)) return -0.1d;
+            if (atr.equals(ARMOR_TOUGHNESS)) return 0.1d;
+            else if (atr.equals(MOVEMENT_SPEED)) return 0.1d;
             else if (atr.equals(JUMP_STRENGTH)) return 0.1d;
+            else if (atr.equals(ATTACK_DAMAGE)) return -0.1d;
+
         } else if (ti == ItemType.REDSTONE) {//more bulk, less kick
             if (atr.equals(MAX_HEALTH)) return 0.1d;
             else if (atr.equals(ATTACK_SPEED)) return 0.1d;
-            else if (atr.equals(WATER_MOVEMENT_EFFICIENCY)) return -0.1d;
+            else if (atr.equals(ARMOR_TOUGHNESS)) return -0.1d;
             else if (atr.equals(JUMP_STRENGTH)) return -0.1d;
+
         } else if (ti == ItemType.LAPIS_LAZULI) {//more mobility, less swing
-            if (atr.equals(SNEAKING_SPEED)) return 0.1d;
+            if (atr.equals(SNEAKING_SPEED)) return 0.2d;
             else if (atr.equals(WATER_MOVEMENT_EFFICIENCY)) return 0.2d;
             else if (atr.equals(ATTACK_SPEED)) return -0.1d;
             else if (atr.equals(GRAVITY)) return -0.1d;
+
         } else if (ti == ItemType.NETHERITE_INGOT) {//more toughness, less hp
-            if (atr.equals(ARMOR)) return 0.1d;
+            if (atr.equals(ARMOR)) return 0.2d;
             else if (atr.equals(ARMOR_TOUGHNESS)) return 0.4d;
             else if (atr.equals(MAX_HEALTH)) return -0.1d;
             else if (atr.equals(WATER_MOVEMENT_EFFICIENCY)) return -0.1d;
+
         } else if (ti == ItemType.QUARTZ) {//more damage, less haste
-            if (atr.equals(ATTACK_DAMAGE)) return 0.2d;
-            else if (atr.equals(ARMOR_TOUGHNESS)) return -0.1d;
+            if (atr.equals(ARMOR)) return -0.1d;
+            else if (atr.equals(ATTACK_DAMAGE)) return 0.2d;
             else if (atr.equals(ATTACK_SPEED)) return -0.1d;
             else if (atr.equals(SNEAKING_SPEED)) return -0.1d;
-        } else if (ti == ItemType.RESIN_BRICK) {//less health, less fall dmg and kb
-            if (atr.equals(SNEAKING_SPEED)) return 0.2d;
-            else if (atr.equals(ATTACK_KNOCKBACK)) return -0.1d;
+
+        } else if (ti == ItemType.RESIN_BRICK) {//less hp, more reach and move
+            if (atr.equals(SNEAKING_SPEED)) return 0.1d;
             else if (atr.equals(JUMP_STRENGTH)) return 0.1d;
             else if (atr.equals(MAX_HEALTH)) return -0.1d;
+            else if (atr.equals(BLOCK_INTERACTION_RANGE)) return 0.1d;
+            else if (atr.equals(ENTITY_INTERACTION_RANGE)) return 0.1d;
         }
         return 0d;
     }

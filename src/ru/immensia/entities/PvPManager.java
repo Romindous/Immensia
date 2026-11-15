@@ -36,7 +36,9 @@ import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import ru.immensia.Main;
+import ru.immensia.MainLis;
 import ru.immensia.boot.IStrap;
+import ru.immensia.items.TrimCmd;
 import ru.immensia.utils.EntityUtil;
 import ru.immensia.utils.ItemUtil;
 import ru.immensia.utils.strings.StringUtil;
@@ -90,6 +92,8 @@ public class PvPManager implements Listener {
 
         Bukkit.getPluginManager().registerEvents(this, Main.plug);
         Main.log("§6Активно улучшенное ПВП!");
+
+        new TrimCmd();
     }
 
     public void onDisable() {
@@ -286,8 +290,14 @@ public class PvPManager implements Listener {
         final ItemStack it = e.getResult();
         if (ItemUtil.isBlank(it, false)) return;
         final ItemStack tr = ci.getInputTemplate();
-        if (tr == null || ItemType.NETHERITE_UPGRADE_SMITHING_TEMPLATE
-            .equals(tr.getType().asItemType())) return;
+        if (tr == null) return;
+        if (ItemType.NETHERITE_UPGRADE_SMITHING_TEMPLATE
+            .equals(tr.getType().asItemType())) {
+            final ItemArmorTrim itr = it.getData(DataComponentTypes.TRIM);
+            if (itr == null) return;
+            e.setResult(ItemUtil.trimMod(it, MainLis.matType(itr.armorTrim().getMaterial())));
+            return;
+        }
         final ItemStack in = ci.getInputMineral();
         e.setResult(ItemUtil.trimMod(it, in == null ? null : in.getType().asItemType()));
     }

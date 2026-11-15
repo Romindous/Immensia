@@ -20,6 +20,8 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.EntitySele
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import io.papermc.paper.math.BlockPosition;
 import net.kyori.adventure.key.Key;
+import net.minecraft.commands.arguments.SlotArgument;
+import net.minecraft.commands.arguments.SlotSourceArgument;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;

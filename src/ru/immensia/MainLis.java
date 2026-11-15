@@ -648,7 +648,7 @@ public class MainLis implements Listener {
         }
     }
 
-    private static ItemType matType(final TrimMaterial mat) {
+    public static ItemType matType(final TrimMaterial mat) {
         if (mat == TrimMaterial.AMETHYST) return ItemType.AMETHYST_SHARD;
         if (mat == TrimMaterial.COPPER) return ItemType.COPPER_INGOT;
         if (mat == TrimMaterial.DIAMOND) return ItemType.DIAMOND;
