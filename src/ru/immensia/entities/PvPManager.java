@@ -18,6 +18,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.*;
@@ -55,18 +56,19 @@ public class PvPManager implements Listener {
         ItemType.GOLDEN_SWORD, ItemType.IRON_SWORD, ItemType.WOODEN_SWORD,
         ItemType.COPPER_SWORD, ItemType.STONE_SWORD, ItemType.NETHERITE_SWORD,
         ItemType.NETHERITE_AXE, ItemType.STONE_AXE, ItemType.WOODEN_AXE, ItemType.IRON_AXE,
-        ItemType.COPPER_AXE, ItemType.GOLDEN_AXE, ItemType.DIAMOND_AXE);
+        ItemType.COPPER_AXE, ItemType.GOLDEN_AXE, ItemType.DIAMOND_AXE, ItemType.MACE);
 
     //weapons - disable shield if axe || (offhand empty && (run || crit || !shield))
     //weapon block breaks if !shield || axe
 
     private static final float MELEE_BREAK_SEC = 2f;
-    private static final int DHIT_CLD = 4;
+    private static final int DHIT_CLD = 2;
     private static final int BLCK_CLD = 0;
     private static final int HIT_DUR = 8;
     private static final int SPEAR_DELAY = 4;
     private static final float MIN_REACH = 0f;
     private static final float HITBOX_BUFF = 0.2f;
+    private static final float CRIT_CHARGE = 0.85f;
 
     private static final UseCooldown STAB_USE_CD = UseCooldown
         .useCooldown(4f).cooldownGroup(IStrap.key("stab_cd")).build();
@@ -108,18 +110,35 @@ public class PvPManager implements Listener {
         if (!(e.getAttacked() instanceof final LivingEntity target)) return;
         if (!(target instanceof Mob) && !(target instanceof ArmorStand)) return;
         final ItemStack shd = target.getEquipment().getItemInOffHand();
-        if (ItemUtil.is(shd, ItemType.SHIELD)) {
-            target.getWorld().playSound(EntityUtil.center(target),
-                Sound.ITEM_SHIELD_BLOCK, 0.8f, 0.8f);
-            if (damager.getAttackCooldown() == 1f) {
-                final ItemStack it = damager.getInventory().getItem(damager.getActiveItemHand());
-                if (it.hasData(DataComponentTypes.WEAPON)) breakShield(target);
-            }
-            e.setCancelled(true);
+        if (!ItemUtil.is(shd, ItemType.SHIELD)) {
+            cooldowns.put(damager.getUniqueId(),
+                damager.getAttackCooldown());
             return;
         }
-        cooldowns.put(damager.getUniqueId(),
-            damager.getAttackCooldown());
+        target.getWorld().playSound(EntityUtil.center(target),
+            Sound.ITEM_SHIELD_BLOCK, 0.8f, 0.8f);
+        e.setCancelled(true);
+        final EquipmentSlot hes = damager.getActiveItemUsedTime() == 0
+            ? EquipmentSlot.HAND : damager.getActiveItemHand();
+        final PlayerInventory inv = damager.getInventory();
+        final ItemStack it = inv.getItem(hes);
+
+        if (!it.hasData(DataComponentTypes.WEAPON)) {
+            if (ItemUtil.isBlank(inv.getItem(hes.getOppositeHand()), false)
+                && damager.isSprinting() && damager.getAttackCooldown() == 1f)
+                breakShield(target);
+            return;
+        }
+
+        final ItemType hand = it.getType().asItemType();
+        if (AXES.contains(hand)) {
+            breakShield(target);
+            if (damager.getAttackCooldown() > CRIT_CHARGE) e.setCancelled(false);
+        } else if (SPEARS.contains(hand) && damager.getActiveItemUsedTime() != 0) {
+            breakShield(target);
+            e.setCancelled(false);
+        } else if (damager.getAttackCooldown() > CRIT_CHARGE
+            || damager.isSprinting()) breakShield(target);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
@@ -144,16 +163,17 @@ public class PvPManager implements Listener {
             return;
         }
 
-        final LivingEntity damager = EntityUtil.getDamager(e, false);
-        if (damager == null) return;
+        final DamageSource ds = e.getDamageSource();
+        if (!(ds.getCausingEntity() instanceof final LivingEntity causing)) return;
 
-        if (damager.getEntityId() == e.getEntity().getEntityId()) {
+        if (causing.getEntityId() == e.getEntity().getEntityId()) {
             e.setCancelled(true);
             return;
         }
 
         final int lvl;
-        switch (e.getDamager()) {
+        final Entity damager = e.getDamager();
+        switch (damager) {
             case final Trident tr:
                 final ItemStack tit = tr.getItemStack();
                 lvl = tit.getEnchantmentLevel(Enchantment.IMPALING);
@@ -172,54 +192,53 @@ public class PvPManager implements Listener {
         }
 
         final LivingEntity target = (LivingEntity) e.getEntity();
+        if (causing instanceof final Player pl) Main.sync(() -> EntityUtil.indicate(target.getEyeLocation(),
+            (e.isCritical() ? "<red>✘" : "<gold>") + StringUtil.toSigFigs(e.getFinalDamage(), (byte) 1), pl), 1);
+
         if (target.getType() == EntityType.PLAYER) {//# v P
-            //P v P
-            if (!(damager instanceof final Player dmgrPl)) return;
-            final PlayerInventory inv = dmgrPl.getInventory();
-            final ItemStack hand = inv.getItemInMainHand();
-            final Weapon wpn = hand.getData(DataComponentTypes.WEAPON);
-            if (wpn != null && wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC) {
-                hand.setData(DataComponentTypes.WEAPON, Weapon.weapon()
-                    .itemDamagePerAttack(wpn.itemDamagePerAttack())
-                    .disableBlockingForSeconds(MELEE_BREAK_SEC).build());
-                inv.setItemInMainHand(hand);
-            }
-
-            if (DamageType.SPEAR.equals(e.getDamageSource().getDamageType()))
-                dmgrPl.getPersistentDataContainer().set(STAB_PDC_KEY, true);
-
-            Main.sync(() -> EntityUtil.indicate(target.getEyeLocation(), (e.isCritical() ? "<red>✘" : "<gold>")
-                + StringUtil.toSigFigs(e.getFinalDamage(), (byte) 1), dmgrPl), 1);
-
-            if (!isFullHit(damager) || !dmgrPl.isSprinting()
-                || !DUAL_HIT.contains(hand.getType().asItemType())) return;
-
-            final ItemStack ofh = inv.getItemInOffHand();
-            if (!DUAL_HIT.contains(ofh.getType().asItemType())) return;
-
-            Main.sync(() -> {
-                final ItemStack noh = inv.getItemInOffHand();
-                if (dmgrPl.isValid() && target.isValid() && noh.equals(ofh)) {
-                    target.setNoDamageTicks(-1);
-                    final int cdi = Nms.getFullCD(dmgrPl);
-                    inv.setItemInOffHand(inv.getItemInMainHand());
-                    inv.setItemInMainHand(ofh);
-                    Main.sync(() -> {
-                        final int cdn = Nms.getFullCD(dmgrPl);
-                        Nms.setCD(dmgrPl, Math.min((float) cdi / (float) cdn, 0.9f));
-                        dmgrPl.setSprinting(false);
-                        dmgrPl.attack(target);
-                        final ItemStack nmh = inv.getItemInMainHand().clone();
-                        inv.setItemInMainHand(inv.getItemInOffHand());
-                        inv.setItemInOffHand(nmh);
-                        Nms.swing(dmgrPl, EquipmentSlot.OFF_HAND);
-                    }, 1);
+            if (damager instanceof final Player dmgrPl) {//P v P
+                final PlayerInventory inv = dmgrPl.getInventory();
+                final ItemStack hand = inv.getItemInMainHand();
+                final Weapon wpn = hand.getData(DataComponentTypes.WEAPON);
+                if (wpn != null && wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC) {
+                    hand.setData(DataComponentTypes.WEAPON, Weapon.weapon()
+                        .itemDamagePerAttack(wpn.itemDamagePerAttack())
+                        .disableBlockingForSeconds(MELEE_BREAK_SEC).build());
+                    inv.setItemInMainHand(hand);
                 }
-            }, DHIT_CLD);
-            return;
-        }
 
-        if (target instanceof Mob || target instanceof ArmorStand) {// # v M
+                if (DamageType.SPEAR.equals(ds.getDamageType()) && dmgrPl.getActiveItemUsedTime() != 0)
+                    dmgrPl.getPersistentDataContainer().set(STAB_PDC_KEY, true);
+
+                final Float cd = cooldowns.get(dmgrPl.getUniqueId());
+                if (!(cd != null && cd > CRIT_CHARGE) || dmgrPl.getAttackCooldown() == 1f
+                    || !dmgrPl.isSprinting() || !DUAL_HIT.contains(hand.getType().asItemType())) return;
+
+                final ItemStack ofh = inv.getItemInOffHand();
+                if (!DUAL_HIT.contains(ofh.getType().asItemType())) return;
+
+                Main.sync(() -> {
+                    final ItemStack noh = inv.getItemInOffHand();
+                    if (dmgrPl.isValid() && target.isValid() && noh.equals(ofh)) {
+                        target.setNoDamageTicks(-1);
+                        final int cdi = Nms.getFullCD(dmgrPl);
+                        inv.setItemInOffHand(inv.getItemInMainHand());
+                        inv.setItemInMainHand(ofh);
+                        Main.sync(() -> {
+                            final int cdn = Nms.getFullCD(dmgrPl);
+                            Nms.setCD(dmgrPl, Math.min(cd * (float) cdi / (float) cdn, CRIT_CHARGE));
+                            dmgrPl.setSprinting(false);
+                            dmgrPl.attack(target);
+                            final ItemStack nmh = inv.getItemInMainHand().clone();
+                            inv.setItemInMainHand(inv.getItemInOffHand());
+                            inv.setItemInOffHand(nmh);
+                            Nms.swing(dmgrPl, EquipmentSlot.OFF_HAND);
+                        }, 1);
+                    }
+                }, DHIT_CLD);
+                return;
+            }
+        } else if (target instanceof Mob || target instanceof ArmorStand) {// # v M
             if (damager instanceof final Player dmgrPl) {// P v M
                 final PlayerInventory inv = dmgrPl.getInventory();
                 final ItemStack hand = inv.getItemInMainHand();
@@ -231,18 +250,15 @@ public class PvPManager implements Listener {
                     inv.setItemInMainHand(hand);
                 }
 
-                if (DamageType.SPEAR.equals(e.getDamageSource().getDamageType()))
+                if (DamageType.SPEAR.equals(ds.getDamageType()) && dmgrPl.getActiveItemUsedTime() != 0)
                     dmgrPl.getPersistentDataContainer().set(STAB_PDC_KEY, true);
 
-                Main.sync(() -> EntityUtil.indicate(target.getEyeLocation(), (e.isCritical() ? "<red>✘" : "<gold>")
-                    + StringUtil.toSigFigs(e.getFinalDamage(), (byte) 1), dmgrPl), 1);
-
-                if (!isFullHit(damager) || !dmgrPl.isSprinting()
-                    || !DUAL_HIT.contains(hand.getType().asItemType())) return;
+                final Float cd = cooldowns.get(dmgrPl.getUniqueId());
+                if (!(cd != null && cd > CRIT_CHARGE) || dmgrPl.getAttackCooldown() == 1f
+                    || !dmgrPl.isSprinting() || !DUAL_HIT.contains(hand.getType().asItemType())) return;
 
                 final ItemStack ofh = inv.getItemInOffHand();
-                if (ItemUtil.isBlank(ofh, false)
-                    || !DUAL_HIT.contains(ofh.getType().asItemType())) return;
+                if (!DUAL_HIT.contains(ofh.getType().asItemType())) return;
 
                 Main.sync(() -> {
                     final ItemStack noh = inv.getItemInOffHand();
@@ -253,7 +269,7 @@ public class PvPManager implements Listener {
                         inv.setItemInMainHand(ofh);
                         Main.sync(() -> {
                             final int cdn = Nms.getFullCD(dmgrPl);
-                            Nms.setCD(dmgrPl, Math.min((float) cdi / (float) cdn, 0.8f));
+                            Nms.setCD(dmgrPl, Math.min(cd * (float) cdi / (float) cdn, CRIT_CHARGE));
                             dmgrPl.setSprinting(false);
                             dmgrPl.attack(target);
                             final ItemStack nmh = inv.getItemInMainHand().clone();
@@ -268,20 +284,42 @@ public class PvPManager implements Listener {
         }
 
         if (damager instanceof Mob) {// M v #
-            final ItemStack hand = damager.getEquipment().getItemInOffHand();
+            final EntityEquipment eq = causing.getEquipment();
+            final ItemStack hand = eq == null ? ItemUtil.air : eq.getItemInMainHand();
             final Weapon wpn = hand.getData(DataComponentTypes.WEAPON);
             if (wpn != null && wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC) {
                 hand.setData(DataComponentTypes.WEAPON, Weapon.weapon()
                     .itemDamagePerAttack(wpn.itemDamagePerAttack())
                     .disableBlockingForSeconds(MELEE_BREAK_SEC).build());
-                damager.getEquipment().setItemInMainHand(hand);
+                eq.setItemInMainHand(hand);
+            }
+
+            if (target instanceof HumanEntity heTgt) {
+                if (heTgt.isBlocking() && (wpn == null
+                    || wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC)) {
+                    final ItemStack shld = heTgt.getActiveItem();
+                    if (!ItemUtil.isBlank(shld, false)) {
+                        final BlocksAttacks ba = shld.getData(DataComponentTypes.BLOCKS_ATTACKS);
+                        if (ba != null && ba.disableCooldownScale() == MELEE_BLOCK.disableCooldownScale()) {
+                            heTgt.setCooldown(shld, (int) (MELEE_BREAK_SEC * 20f));
+                            heTgt.completeUsingActiveItem();
+                        }
+                    }
+                }
+            } else if (target instanceof Mob) {
+                final ItemStack shd = target.getEquipment().getItemInOffHand();
+                if (ItemUtil.is(shd, ItemType.SHIELD)) {
+                    target.getWorld().playSound(EntityUtil.center(target),
+                        Sound.ITEM_SHIELD_BLOCK, 0.8f, 0.8f);
+                    breakShield(target);
+                    final ItemType tp = hand.getType().asItemType();
+                    if (!AXES.contains(tp) && !(SPEARS.contains(tp)
+                        && causing.getActiveItemUsedTime() != 0)) {
+                        e.setDamage(0d);
+                    }
+                }
             }
         }
-    }
-
-    private boolean isFullHit(final LivingEntity le) {
-        final Float cd = cooldowns.get(le.getUniqueId());
-        return cd != null && cd == 1f;
     }
 
     @EventHandler
@@ -361,23 +399,24 @@ public class PvPManager implements Listener {
             case Trident ignored:
                 breakShield(target);
                 break;
-            case AbstractArrow ignored:
-                breakShield(target);
-                e.setCancelled(true);
+            case AbstractArrow ar:
+                if (ar.isCritical()) breakShield(target);
+                else {
+                    ar.setVelocity(ar.getVelocity().multiply(-0.2d));
+                    e.setCancelled(true);
+                }
                 break;
             case Fireball ignored:
                 breakShield(target);
-                e.setCancelled(true);
                 break;
             case Firework ignored:
                 breakShield(target);
-                e.setCancelled(true);
                 break;
             case ShulkerBullet ignored:
                 breakShield(target);
-                e.setCancelled(true);
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 

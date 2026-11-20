@@ -63,6 +63,18 @@ public class Nms {
         }
     }
 
+    private static final Field SWING_FIELD = getSwingField();
+    private static Field getSwingField() {
+        try {
+            final Field cd = net.minecraft.world.entity.LivingEntity
+                .class.getDeclaredField("swingState");
+            cd.setAccessible(true);
+            return cd;
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
+    }
+
     public static void fakeItem(final Player p, final ItemStack it, final int slot) {
         sendPacket(p, new ClientboundSetPlayerInventoryPacket(slot, CraftItemStack.asNMSCopy(it)));
     }
@@ -272,10 +284,13 @@ public class Nms {
     }
 
     public static void swing(final LivingEntity le, final EquipmentSlot hand) {
-//        net.minecraft.world.entity.LivingEntity ent = Craft.toNMS(le);
-//        ent.swinging = false; ent.swingTime = -1;
-//        le.swingHand(hand);
-        sendWorldPacket(le.getWorld(), new ClientboundAnimatePacket(Craft.toNMS(le), hand == EquipmentSlot.HAND ? 0 : 3));
+        final net.minecraft.world.entity.LivingEntity ent = Craft.toNMS(le);
+        try {if (SWING_FIELD.get(ent) instanceof
+                final net.minecraft.world.entity.LivingEntity.SwingState ss) {
+                while (ss.isSwinging()) ss.tick();}
+        } catch (IllegalAccessException e) {e.printStackTrace();}
+        le.swingHand(hand);
+//        sendWorldPacket(le.getWorld(), new ClientboundAnimatePacket(Craft.toNMS(le), hand == EquipmentSlot.HAND ? 0 : 3));
     }
 
     public static void zoom(final Player pl, final float zoom) {

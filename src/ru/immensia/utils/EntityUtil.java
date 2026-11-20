@@ -25,20 +25,18 @@ public class EntityUtil {
     }
 
     public static @Nullable LivingEntity getDamager(final EntityDamageEvent e, final boolean owner) {
-      final DamageSource ds = e.getDamageSource();
-      if (ds.getCausingEntity() instanceof final LivingEntity le) {
+        final DamageSource ds = e.getDamageSource();
+        if (ds.getCausingEntity() instanceof final LivingEntity le) {
             if (le instanceof final Tameable tm && owner) {
                 return tm.getOwner() instanceof HumanEntity ? ((HumanEntity) tm.getOwner()) : null;
             } else {
-              return le;
+                return le;
             }
-      } else if (ds instanceof Projectile prj) {
-        final ProjectileSource ps = prj.getShooter();
-        if (ps != null) {
-          if (ps instanceof LivingEntity le) {
-            return le;
-          }
-        }
+        } else if (ds.getDirectEntity() instanceof Projectile prj) {
+            final ProjectileSource ps = prj.getShooter();
+            if (ps instanceof LivingEntity le) {
+                return le;
+            }
         }
         return null;
     }
