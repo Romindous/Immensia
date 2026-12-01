@@ -62,7 +62,7 @@ public class PvPManager implements Listener {
     //weapon block breaks if !shield || axe
 
     private static final float MELEE_BREAK_SEC = 2f;
-    private static final int DHIT_CLD = 2;
+    private static final int DHIT_CLD = 3;
     private static final int BLCK_CLD = 0;
     private static final int HIT_DUR = 8;
     private static final int SPEAR_DELAY = 4;
@@ -172,7 +172,8 @@ public class PvPManager implements Listener {
         }
 
         final int lvl;
-        final Entity damager = e.getDamager();
+        final Entity damager = ds.getDirectEntity();
+        if (damager == null) return;
         switch (damager) {
             case final Trident tr:
                 final ItemStack tit = tr.getItemStack();
@@ -283,9 +284,9 @@ public class PvPManager implements Listener {
             }
         }
 
-        if (damager instanceof Mob) {// M v #
-            final EntityEquipment eq = causing.getEquipment();
-            final ItemStack hand = eq == null ? ItemUtil.air : eq.getItemInMainHand();
+        if (damager instanceof final Mob mb) {// M v #
+            final EntityEquipment eq = mb.getEquipment();
+            final ItemStack hand = eq.getItemInMainHand();
             final Weapon wpn = hand.getData(DataComponentTypes.WEAPON);
             if (wpn != null && wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC) {
                 hand.setData(DataComponentTypes.WEAPON, Weapon.weapon()
@@ -314,7 +315,7 @@ public class PvPManager implements Listener {
                     breakShield(target);
                     final ItemType tp = hand.getType().asItemType();
                     if (!AXES.contains(tp) && !(SPEARS.contains(tp)
-                        && causing.getActiveItemUsedTime() != 0)) {
+                        && mb.getActiveItemUsedTime() != 0)) {
                         e.setDamage(0d);
                     }
                 }

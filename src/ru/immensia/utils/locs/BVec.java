@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 import java.util.Objects;
 import io.papermc.paper.math.BlockPosition;
 import io.papermc.paper.math.Position;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -31,9 +32,9 @@ public class BVec implements BlockPosition, Cloneable {
     public int blockZ() {return z;}
 
     public @Nullable World w() {return null;}
-    public @Nullable String wname() {return null;}
-    public BVec w(final String wname) {
-        return of(wname, x, y, z);
+    public @Nullable Key wkey() {return null;}
+    public BVec w(final Key wkey) {
+        return of(wkey, x, y, z);
     }
     public BVec w(final World w) {
         return of(w, x, y, z);
@@ -43,8 +44,8 @@ public class BVec implements BlockPosition, Cloneable {
     public BVec wals(final World w, final byte[] vals) {
         return of(w, x, y, z, vals);
     }
-    public BVec wals(final String wname, final byte[] vals) {
-        return of(wname, x, y, z, vals);
+    public BVec wals(final Key wkey, final byte[] vals) {
+        return of(wkey, x, y, z, vals);
     }
 
     public BVec add(final int x, final int y, final int z) {
@@ -138,8 +139,8 @@ public class BVec implements BlockPosition, Cloneable {
     }
 
     private static class WBVec extends BVec {
-        private final String world;
-        protected WBVec(final String world, final int x, final int y, final int z) {
+        private final Key world;
+        protected WBVec(final Key world, final int x, final int y, final int z) {
             super(x, y, z);
             this.world = world;
             this.world.hashCode();
@@ -162,7 +163,7 @@ public class BVec implements BlockPosition, Cloneable {
         }
 
         public @Nullable World w() {return Bukkit.getWorld(world);}
-        public @Nullable String wname() {return world;}
+        public @Nullable Key wkey() {return world;}
 
         public boolean equals(final Object o) {
             if (!(o instanceof WBVec bv)) return false;
@@ -170,7 +171,7 @@ public class BVec implements BlockPosition, Cloneable {
         }
 
         public String toString() {
-            return super.toString() + SPLIT.get() + world;
+            return super.toString() + SPLIT.get() + world.asMinimalString();
         }
 
         public BVec clone() {
@@ -181,22 +182,22 @@ public class BVec implements BlockPosition, Cloneable {
 
     public static BVec of(final World w, final int x, final int y, final int z) {
         if (w == null) return new BVec(x, y, z);
-        return new WBVec(w.getName(), x, y, z);
+        return new WBVec(w.key(), x, y, z);
     }
 
-    public static BVec of(final String wname, final int x, final int y, final int z) {
+    public static BVec of(final Key wname, final int x, final int y, final int z) {
         if (wname == null) return new BVec(x, y, z);
         return new WBVec(wname, x, y, z);
     }
 
     public static BVec of(final Block bl) {
-        return new WBVec(bl.getWorld().getName(), bl.getX(), bl.getY(), bl.getZ());
+        return new WBVec(bl.getWorld().key(), bl.getX(), bl.getY(), bl.getZ());
     }
 
     private static class WBVecVals extends BVec {
-        private final String world;
+        private final Key world;
         private final byte[] vals;
-        protected WBVecVals(final String world, final int x, final int y, final int z, final byte... vals) {
+        protected WBVecVals(final Key world, final int x, final int y, final int z, final byte... vals) {
             super(x, y, z);
             this.world = world;
             this.world.hashCode();
@@ -222,9 +223,9 @@ public class BVec implements BlockPosition, Cloneable {
         }
 
         public @Nullable World w() {return Bukkit.getWorld(world);}
-        public @Nullable String wname() {return world;}
-        public BVec w(final String wname) {
-            return of(wname, x, y, z, vals);
+        public @Nullable Key wkey() {return world;}
+        public BVec w(final Key wkey) {
+            return of(wkey, x, y, z, vals);
         }
         public BVec w(final World w) {
             return of(w, x, y, z, vals);
@@ -241,7 +242,7 @@ public class BVec implements BlockPosition, Cloneable {
         public String toString() {
             final StringBuilder sb = new StringBuilder(vals.length << 1);
             for (final int n : vals) sb.append(SPLIT.get()).append(n);
-            return super.toString() + SPLIT.get() + world + sb.toString();
+            return super.toString() + SPLIT.get() + world.asMinimalString() + sb.toString();
         }
 
         public BVec clone() {
@@ -252,18 +253,18 @@ public class BVec implements BlockPosition, Cloneable {
 
     public static BVec of(final World w, final int x, final int y, final int z, final byte... vals) {
         if (w == null) return new BVec(x, y, z);
-        if (vals.length == 0) return new WBVec(w.getName(), x, y, z);
-        return new WBVecVals(w.getName(), x, y, z, vals);
+        if (vals.length == 0) return new WBVec(w.key(), x, y, z);
+        return new WBVecVals(w.key(), x, y, z, vals);
     }
 
-    public static BVec of(final String world, final int x, final int y, final int z, final byte... vals) {
+    public static BVec of(final Key world, final int x, final int y, final int z, final byte... vals) {
         if (world == null) return new BVec(x, y, z);
         if (vals.length == 0) return new WBVec(world, x, y, z);
         return new WBVecVals(world, x, y, z, vals);
     }
 
     public static BVec of(final Location loc) {
-        return new WBVecVals(loc.getWorld().getName(), loc.getBlockX(),
+        return new WBVecVals(loc.getWorld().key(), loc.getBlockX(),
             loc.getBlockY(), loc.getBlockZ(), (byte) loc.getPitch(), (byte) loc.getYaw());
     }
 
@@ -279,7 +280,7 @@ public class BVec implements BlockPosition, Cloneable {
         final String[] parts = SPLIT.split(bVec);
         switch (parts.length) {
             case 4:
-                bv = bv.w(parts[3]);
+                bv = bv.w(Key.key(parts[3]));
             case 3:
                 bv.z = NumUtil.intOf(parts[2], 0);
                 bv.y = NumUtil.intOf(parts[1], 0);
@@ -292,7 +293,7 @@ public class BVec implements BlockPosition, Cloneable {
                 }
                 final byte[] vals = new byte[parts.length - 4];
                 for (int i = 0; i != vals.length; i++) vals[i] = (byte) NumUtil.intOf(parts[i + 4], 0);
-                return of(parts[3], NumUtil.intOf(parts[0], 0),
+                return of(Key.key(parts[3]), NumUtil.intOf(parts[0], 0),
                     NumUtil.intOf(parts[1], 0), NumUtil.intOf(parts[2], 0), vals);
         }
         return bv;

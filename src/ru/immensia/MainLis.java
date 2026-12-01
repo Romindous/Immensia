@@ -477,8 +477,8 @@ public class MainLis implements Listener {
             case DROWNED:
                 wearChance(cr, dstSq, new ItemType[] {ItemType.LEATHER_BOOTS, ItemType.LEATHER_LEGGINGS, ItemType.LEATHER_CHESTPLATE, ItemType.LEATHER_HELMET, ItemType.FISHING_ROD, inVeh ? ItemType.WOODEN_SPEAR : ItemType.WOODEN_SWORD},
                     new ItemType[] {ItemType.COPPER_BOOTS, ItemType.COPPER_LEGGINGS, ItemType.COPPER_CHESTPLATE, ItemType.COPPER_HELMET, ItemType.FISHING_ROD, inVeh ? ItemType.COPPER_SPEAR : ItemType.COPPER_SWORD},
-                    new ItemType[] {ItemType.IRON_BOOTS, ItemType.IRON_LEGGINGS, ItemType.IRON_CHESTPLATE, ItemType.IRON_HELMET, ItemType.IRON_SWORD, inVeh ? ItemType.TRIDENT : ItemType.IRON_SWORD, inVeh ? ItemType.NAUTILUS_SHELL : ItemType.SHIELD},
-                    new ItemType[] {ItemType.DIAMOND_BOOTS, ItemType.DIAMOND_LEGGINGS, ItemType.DIAMOND_CHESTPLATE, ItemType.DIAMOND_HELMET, ItemType.DIAMOND_SWORD, inVeh ? ItemType.TRIDENT : ItemType.DIAMOND_AXE, inVeh ? ItemType.NAUTILUS_SHELL : ItemType.SHIELD});
+                    new ItemType[] {ItemType.IRON_BOOTS, ItemType.IRON_LEGGINGS, ItemType.IRON_CHESTPLATE, ItemType.IRON_HELMET, ItemType.IRON_SWORD, inVeh ? ItemType.TRIDENT : ItemType.IRON_SWORD, ItemType.SHIELD},
+                    new ItemType[] {ItemType.DIAMOND_BOOTS, ItemType.DIAMOND_LEGGINGS, ItemType.DIAMOND_CHESTPLATE, ItemType.DIAMOND_HELMET, ItemType.DIAMOND_SWORD, inVeh ? ItemType.TRIDENT : ItemType.DIAMOND_AXE, ItemType.SHIELD});
                 break;
             case PIGLIN:
                 wearChance(cr, dstSq, new ItemType[] {ItemType.GOLDEN_BOOTS, ItemType.LEATHER_LEGGINGS, ItemType.GOLDEN_CHESTPLATE, ItemType.LEATHER_HELMET, ItemType.CROSSBOW, ItemType.GOLDEN_SWORD},
