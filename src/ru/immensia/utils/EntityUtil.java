@@ -115,7 +115,7 @@ public class EntityUtil {
                 tm.getLeftRotation(), new Vector3f(size), tm.getRightRotation()));
             td.setBackgroundColor(Color.fromARGB(0));
             td.setBillboard(Display.Billboard.VERTICAL);
-            td.setTextOpacity((byte) 255);
+            td.setTextOpacity((byte) 0);
             td.setVisibleByDefault(false);
             td.text(TCUtil.form(ind));
             td.setSeeThrough(true);

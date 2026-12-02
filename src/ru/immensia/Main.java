@@ -49,7 +49,7 @@ public class Main extends JavaPlugin {
 		registries = new Registries();
 		//OSTROV stuff
 		TCUtil.N = "<mint>";
-		TCUtil.P = "<yellow>";
+		TCUtil.P = "<amber>";
 		TCUtil.A = "<dark_green>";
 
 		PREFIX = TCUtil.N + "["+ TCUtil.P + "Ims" + TCUtil.N + "] ";

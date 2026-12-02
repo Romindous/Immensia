@@ -62,6 +62,7 @@ import ru.immensia.entities.mobs.DragonBoss;
 import ru.immensia.items.ItemBuilder;
 import ru.immensia.items.SpecialItem;
 import ru.immensia.items.crafts.CraftManager;
+import ru.immensia.objects.Loot;
 import ru.immensia.utils.*;
 import ru.immensia.utils.locs.BVec;
 import ru.immensia.utils.locs.LocUtil;
@@ -104,13 +105,12 @@ public class MainLis implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onDth(final PlayerDeathEvent e) {
-        final Player p = e.getPlayer();
-        final Location loc = p.getLocation();
-        p.sendMessage(TCUtil.form(Main.PREFIX + "You died at:\n§7(§a"
-            + loc.getBlockX() + "§7, §a" + loc.getBlockY() + "§7, §a" + loc.getBlockZ() + "§7)"));
-        e.setDroppedExp(p.calculateTotalExperiencePoints() >> 1);
-
-//        p.sendMessage("blocks-" + p.getInventory().getItem(3));
+        Loot.drop(e)
+        if (Loot.drop(e) == null) {
+            e.setDroppedExp(p.calculateTotalExperiencePoints() >> 1);
+        } else {
+            e.setDroppedExp(p.calculateTotalExperiencePoints() >> 1);
+        }
     }
 
 	/*@EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -184,9 +184,10 @@ public class MainLis implements Listener {
 
     @EventHandler(ignoreCancelled = false, priority = EventPriority.HIGH)
     public void onDmg(final EntityExplodeEvent e) {
-        if (e.getEntity() instanceof final EnderCrystal ec) {
+        if (e.getEntity() instanceof final EnderCrystal ec)
             DragonBoss.spawnChild(EntityUtil.center(ec));
-        }
+
+        e.blockList().removeIf(block -> Loot.LOCS.containsKey(BVec.of(block)));
     }
 
     private static final Set<DamageType> TICKED = Set.of(DamageType.ON_FIRE,
@@ -407,6 +408,12 @@ public class MainLis implements Listener {
                     default:
                         break;
                 }
+        }
+
+        final Block b = e.getClickedBlock();
+        if (b != null && b.getType() == Loot.GRAVE.getMaterial()) {
+            final Loot lt = Loot.LOCS.remove(BVec.of(b));
+            if (lt != null) lt.pickup(p, b);
         }
     }
 
