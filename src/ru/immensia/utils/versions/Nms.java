@@ -1,6 +1,5 @@
 package ru.immensia.utils.versions;
 
-import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -15,7 +14,7 @@ import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.*;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
@@ -42,11 +41,11 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
 import ru.immensia.items.ItemBuilder;
-import ru.immensia.items.PDC;
-import ru.immensia.objects.Duo;
+import ru.immensia.utils.ClassUtil;
+import ru.immensia.utils.NumUtil;
 import ru.immensia.utils.locs.BVec;
+import ru.immensia.utils.strings.StringUtil;
 
 
 public class Nms {
@@ -110,56 +109,109 @@ public class Nms {
         }
         return new CraftPersistentDataContainer(tags, PDT_REG);
     }
-    public static final String P_B_V = "PublicBukkitValues";
-    public static void setCustomData(final ItemStack it, final PDC.Data data) {
-        if (it == null || data.isEmpty()) return;
-        final DataComponentPatch.Builder builder = DataComponentPatch.builder();
-        final CraftPersistentDataContainer pdc = new CraftPersistentDataContainer(PDT_REG);
-        for (final Duo<NamespacedKey, Serializable> en : data) {
-            switch (en.val()) {
-                case final Byte d -> pdc.set(en.key(), PersistentDataType.BYTE, d);
-                case final Long d -> pdc.set(en.key(), PersistentDataType.LONG, d);
-                case final Integer d -> pdc.set(en.key(), PersistentDataType.INTEGER, d);
-                case final Float d -> pdc.set(en.key(), PersistentDataType.FLOAT, d);
-                case final Double d -> pdc.set(en.key(), PersistentDataType.DOUBLE, d);
-                case final byte[] d -> pdc.set(en.key(), PersistentDataType.BYTE_ARRAY, d);
-                case final int[] d -> pdc.set(en.key(), PersistentDataType.INTEGER_ARRAY, d);
-                case final String d -> pdc.set(en.key(), PersistentDataType.STRING, d);
-                default -> pdc.set(en.key(), PersistentDataType.STRING, en.val().toString());
+    public static boolean hasCustomData(final ItemStack it) {
+        return it instanceof CraftItemStack && ((CraftItemStack) it).handle.has(DataComponents.CUSTOM_DATA);
+    }
+    public static String getCustomData(final ItemStack it, final StringUtil.Split spl) {
+        if (!(it instanceof final CraftItemStack cit)) return "";
+        final CustomData cd = cit.handle.get(DataComponents.CUSTOM_DATA);
+        if (cd == null || cd.isEmpty()) return "";
+        final StringBuilder sb = new StringBuilder();
+        final CompoundTag ct = cd.copyTag();
+        for (final String sk : ct.keySet()) {
+            sb.append(spl.get()).append(spl.mute(spl.join(sk, spl.mute(writeTag(ct.get(sk), spl)))));
+        }
+        return sb.isEmpty() ? "" : sb.substring(spl.get().length());
+    }
+
+    private static String writeTag(final Tag tg, final StringUtil.Split spl) {
+        if (tg == null) return "";
+        return tg.getId() + spl.get() + switch (tg) {
+            case CompoundTag ct -> {
+                final StringBuilder sb = new StringBuilder();
+                for (final String sk : ct.keySet()) {
+                    sb.append(spl.get()).append(spl.mute(spl.join(sk, spl.mute(writeTag(ct.get(sk), spl)))));
+                }
+                yield sb.isEmpty() ? "" : sb.substring(spl.get().length());
             }
-        }
-        final CompoundTag pdcTag = new CompoundTag();
-        for (final Map.Entry<String, Tag> en : pdc.getRaw().entrySet()) {
-            pdcTag.put(en.getKey(), en.getValue());
-        }
+            case NumericTag n -> n.box();
+            case StringTag n -> n.value();
+            case CollectionTag ct -> {
+                final StringBuilder sb = new StringBuilder();
+                for (final Tag t : ct) {
+                    sb.append(spl.get()).append(spl.mute(writeTag(t, spl)));
+                }
+                yield sb.isEmpty() ? "" : sb.substring(spl.get().length());
+            }
+            default -> "";
+        };
+    }
+
+    public static void setCustomData(final ItemStack it, final String data, final StringUtil.Split spl) {
         final CompoundTag ct = new CompoundTag();
-        ct.put(P_B_V, pdcTag);
+        final String[] ctts = spl.split(data);
+        for (int i = 0; i != ctts.length; i++) {
+            final String[] cts = spl.split(spl.unmute(ctts[i]));
+            if (!ClassUtil.check(cts, 2, false)) continue;
+            ct.put(cts[0], readTag(spl.split(spl.unmute(cts[1])), spl));
+        }
+        if (ct.isEmpty()) return;
+        final DataComponentPatch.Builder builder = DataComponentPatch.builder();
         builder.set(DataComponents.CUSTOM_DATA, CustomData.of(ct));
-        if (it instanceof final CraftItemStack cit) {
-            cit.handle.applyComponents(builder.build());
+        if (it instanceof CraftItemStack) {
+            ((CraftItemStack) it).handle.applyComponents(builder.build());
         }
     }
 
-    @Deprecated
-    public static void setCustomData(final ItemStack it, final PersistentDataContainerView data) {
-        it.editPersistentDataContainer(pdc -> data.copyTo(pdc, true));
-    /*if (it == null || data.isEmpty() || !(data instanceof final PaperPersistentDataContainerView pd)) return;
-    final DataComponentPatch.Builder builder = DataComponentPatch.builder();
-    final Map<String, Tag> tags = new HashMap<>();
-    for (final NamespacedKey nk : pd.getKeys()) {
-      final String k = nk.asString(); tags.put(k, pd.getTag(k));
-    }
-    final CraftPersistentDataContainer pdc = new CraftPersistentDataContainer(tags, PDT_REG);
-    final CompoundTag pdcTag = new CompoundTag();
-    for (final Map.Entry<String, Tag> en : pdc.getRaw().entrySet()) {
-      pdcTag.put(en.getKey(), en.getValue());
-    }
-    final CompoundTag ct = new CompoundTag();
-    ct.put(P_B_V, pdcTag);
-    builder.set(DataComponents.CUSTOM_DATA, CustomData.of(ct));
-    if (it instanceof final CraftItemStack cit) {
-      cit.handle.applyComponents(builder.build());
-    }*/
+    private static Tag readTag(final String[] data, final StringUtil.Split spl) {
+        if (!ClassUtil.check(data, 2, true)) return EndTag.INSTANCE;
+        return switch (NumUtil.intOf(data[0], 0)) {
+            case Tag.TAG_BYTE -> ByteTag.valueOf((byte) NumUtil.intOf(data[1], 0));
+            case Tag.TAG_SHORT -> ShortTag.valueOf((short) NumUtil.intOf(data[1], 0));
+            case Tag.TAG_INT -> IntTag.valueOf(NumUtil.intOf(data[1], 0));
+            case Tag.TAG_FLOAT -> FloatTag.valueOf(NumUtil.floatOf(data[1], 0f));
+            case Tag.TAG_DOUBLE -> DoubleTag.valueOf(NumUtil.doubleOf(data[1], 0d));
+            case Tag.TAG_LONG -> LongTag.valueOf(NumUtil.longOf(data[1], 0l));
+            case Tag.TAG_STRING -> StringTag.valueOf(data[1]);
+            case Tag.TAG_BYTE_ARRAY -> {
+                final byte[] ar = new byte[data.length - 1];
+                for (int i = 0; i != ar.length; i++) {
+                    ar[i] = (byte) NumUtil.intOf(data[i + 1], 0);
+                }
+                yield new ByteArrayTag(ar);
+            }
+            case Tag.TAG_INT_ARRAY -> {
+                final int[] ar = new int[data.length - 1];
+                for (int i = 0; i != ar.length; i++) {
+                    ar[i] = NumUtil.intOf(data[i + 1], 0);
+                }
+                yield new IntArrayTag(ar);
+            }
+            case Tag.TAG_LONG_ARRAY -> {
+                final long[] ar = new long[data.length - 1];
+                for (int i = 0; i != ar.length; i++) {
+                    ar[i] = NumUtil.longOf(data[i + 1], 0l);
+                }
+                yield new LongArrayTag(ar);
+            }
+            case Tag.TAG_LIST -> {
+                final ListTag lt = new ListTag();
+                for (int i = 1; i != data.length; i++) {
+                    lt.add(readTag(spl.split(spl.unmute(data[i])), spl));
+                }
+                yield lt;
+            }
+            case Tag.TAG_COMPOUND -> {
+                final CompoundTag ct = new CompoundTag();
+                for (int i = 1; i != data.length; i++) {
+                    final String[] cts = spl.split(spl.unmute(data[i]));
+                    if (!ClassUtil.check(cts, 2, false)) continue;
+                    ct.put(cts[0], readTag(spl.split(spl.unmute(cts[1])), spl));
+                }
+                yield ct;
+            }
+            default -> EndTag.INSTANCE;
+        };
     }
 
     public static BlockType fastType(final World w, int x, int y, int z) {
@@ -286,8 +338,8 @@ public class Nms {
     public static void swing(final LivingEntity le, final EquipmentSlot hand) {
         final net.minecraft.world.entity.LivingEntity ent = Craft.toNMS(le);
         try {if (SWING_FIELD.get(ent) instanceof
-                final net.minecraft.world.entity.LivingEntity.SwingState ss) {
-                while (ss.isSwinging()) ss.tick();}
+            final net.minecraft.world.entity.LivingEntity.SwingState ss) {
+            while (ss.isSwinging()) ss.tick();}
         } catch (IllegalAccessException e) {e.printStackTrace();}
         le.swingHand(hand);
 //        sendWorldPacket(le.getWorld(), new ClientboundAnimatePacket(Craft.toNMS(le), hand == EquipmentSlot.HAND ? 0 : 3));

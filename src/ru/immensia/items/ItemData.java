@@ -96,7 +96,7 @@ public class ItemData extends HashMap<DataComponentType, Object> {
         for (final DataComponentType dtc : datas) {
             switch (dtc) {
                 case final DataComponentType.NonValued nvd -> {
-                    if (nvd.key().value().equals(ItemUtil.OLD_PDC)) continue;
+                    if (nvd.key().value().equals(ItemUtil.CUSTOM_DATA)) continue;
                     data.put(nvd);
                 }
                 case final DataComponentType.Valued<?> vld -> data.addVal(vld, it);

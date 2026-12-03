@@ -1,8 +1,12 @@
 package ru.immensia.utils.strings;
 
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -126,30 +130,30 @@ public class StringUtil {
             return -1;
         }
 
-        public String join(final String s1, final String s2) {
-            final String spl = get();
-            return s1.replace(spl, reject) + spl
-                + s2.replace(spl, reject);
+        public String join(final Serializable s1, final Serializable s2) {
+            return s1 + get() + s2;
         }
 
-        public String join(final String... seq) {
+        public String join(final Serializable... seq) {
             if (seq.length == 0) return "";
             final StringBuilder sb = new StringBuilder();
             final String spl = get();
-            for (final String cs : seq) sb.append(spl).append(cs.replace(spl, reject));
-            return sb.substring(spl.length());
+            for (final Serializable cs : seq) sb.append(spl).append(cs.toString());
+            return sb.substring(len);
         }
 
-        public String join(final Collection<String> seq) {
-            if (seq.size() == 0) return "";
+        public String join(final Iterable<Serializable> seq) {
             final StringBuilder sb = new StringBuilder();
             final String spl = get();
-            for (final String cs : seq) sb.append(spl).append(cs.replace(spl, reject));
-            return sb.substring(spl.length());
+            for (final Serializable cs : seq) sb.append(spl).append(cs.toString());
+            return sb.isEmpty() ? "" : sb.substring(len);
         }
 
-        public int len() {return len;}
         public String get() {return chars[0];}
+
+        public String toString() {
+            return get();
+        }
     }
 
     public static void suggester(final SuggestionsBuilder sb, final String starting, final Collection<String> variants) {

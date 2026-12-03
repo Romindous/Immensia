@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.destroystokyo.paper.ParticleBuilder;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Equippable;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -21,6 +23,7 @@ import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.Transformation;
@@ -102,7 +105,7 @@ public class Grave {
             if (gr.loc.distAbs(pl.getLocation()) > COMB_DST
                 || !pl.getName().equals(gr.name)) continue;
             if (gr.extra == null) gr.extra = new ArrayList<>(its.length);
-            else for (final ItemStack it : its) {
+            for (final ItemStack it : its) {
                 if (ItemUtil.isBlank(it, false)) continue;
                 gr.extra.add(it);
             }
@@ -121,7 +124,7 @@ public class Grave {
                 + plc.x + "§7, §6" + plc.y + "§7, §6" + plc.z + "§7)"));
             return null;
         }
-        pl.sendMessage(TCUtil.form(Main.PREFIX + "Your grave is at: §7(§6"
+        pl.sendMessage(TCUtil.form(Main.PREFIX + "Your grave spawned at: §7(§6"
             + plc.x + "§7, §6" + plc.y + "§7, §6" + plc.z + "§7)"));
         final Grave gr = new Grave(loc, its, pl.getName());
         gr.xp = pl.calculateTotalExperiencePoints() >> 1;
@@ -192,6 +195,14 @@ public class Grave {
         }
 
         inv.setContents(plits);
+        for (final EquipmentSlot es : EquipmentSlot.values()) {
+            if (!es.isArmor() || !p.canUseEquipmentSlot(es)) continue;
+            final ItemStack it = inv.getItem(es);
+            final Equippable eq = it.getData(DataComponentTypes.EQUIPPABLE);
+            if (eq == null || eq.slot() != es) {
+                itq.add(it); inv.setItem(es, ItemUtil.air);
+            }
+        }
         ItemUtil.giveItemsTo(p, itq.toArray(i -> new ItemStack[i]));
 
         remove();
@@ -209,7 +220,7 @@ public class Grave {
         final ConfigurationSection cs = gcf.createSection(id.toString());
         cs.set(NAME, name); cs.set(XP, xp); cs.set(LOC, loc.toString());
         cs.set(LOOT, Arrays.stream(items).map(ItemUtil::write).toList());
-        if (extra != null) cs.set(EXTRA, extra);
+        if (extra != null) cs.set(EXTRA, extra.stream().map(ItemUtil::write).toList());
         try {gcf.save(FILE.toFile());} catch (IOException e) {}
     }
 }

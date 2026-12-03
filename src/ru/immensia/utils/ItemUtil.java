@@ -1,8 +1,6 @@
 package ru.immensia.utils;
 
 import javax.annotation.Nullable;
-import java.io.IOException;
-import java.io.Serializable;
 import java.util.*;
 import java.util.regex.Pattern;
 import com.destroystokyo.paper.profile.ProfileProperty;
@@ -31,12 +29,9 @@ import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
-import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 import ru.immensia.Main;
 import ru.immensia.boot.IStrap;
 import ru.immensia.items.DataParser;
-import ru.immensia.items.PDC;
-import ru.immensia.objects.Duo;
 import ru.immensia.utils.strings.StringUtil;
 import ru.immensia.utils.strings.TCUtil;
 import ru.immensia.utils.versions.Nms;
@@ -46,17 +41,18 @@ import static org.bukkit.attribute.Attribute.*;
 public class ItemUtil {
 
     public static final ItemStack air, book;
+    public static final String CUSTOM_DATA;
     private static final Set<ItemType> POTION;
     private static final Pattern regex;
     private static final Registry<Attribute> ATTR_REG;
-    public static final String OLD_PDC = "custom_data";
 //    private static final Gson GSON;
 
     static {
-        ATTR_REG = RegistryAccess.registryAccess().getRegistry(RegistryKey.ATTRIBUTE);
-        regex = Pattern.compile("(.{1,24}(?:\\s|$))|(.{0,24})", Pattern.DOTALL);
+        CUSTOM_DATA = "custom_data";
         air = ItemType.AIR.createItemStack();
         book = ItemType.WRITTEN_BOOK.createItemStack();
+        ATTR_REG = RegistryAccess.registryAccess().getRegistry(RegistryKey.ATTRIBUTE);
+        regex = Pattern.compile("(.{1,24}(?:\\s|$))|(.{0,24})", Pattern.DOTALL);
         POTION = Set.of(ItemType.TIPPED_ARROW, ItemType.POTION,
             ItemType.LINGERING_POTION, ItemType.SPLASH_POTION);
     }
@@ -321,30 +317,6 @@ public class ItemUtil {
     private static final DataParser parsers = createParser();
     private static DataParser createParser() {
         final DataParser dataParser = new DataParser();
-        dataParser.put(DataParser.PDC_TYPE, new DataParser.Parser<>() {
-            public String write(final PDC.Data val) {
-                final StringBuilder sb = new StringBuilder();
-                boolean first = true;
-                for (final Duo<NamespacedKey, Serializable> en : val) {
-                    if (first) first = false;
-                    else sb.append(seps[1].get());
-                    sb.append(en.key().asMinimalString())
-                        .append(seps[2].get()).append(en.val());
-                }
-                return sb.toString();
-            }
-
-            public PDC.Data parse(final String str) {
-                final String[] parts = seps[1].split(str);
-                final PDC.Data bld = new PDC.Data();
-                for (final String p : parts) {
-                    final String[] mod = seps[2].split(p);
-                    if (!ClassUtil.check(mod, 2, false)) continue;
-                    bld.add(NamespacedKey.fromString(mod[0]), mod[1]);
-                }
-                return bld;
-            }
-        });
         dataParser.put(DataComponentTypes.ATTACK_RANGE, new DataParser.Parser<>() {
             public String write(final AttackRange val) {
                 return String.join(seps[1].get(), StringUtil.toSigFigs(val.minReach(), (byte) 2), StringUtil.toSigFigs(val.maxReach(), (byte) 2),
@@ -1047,20 +1019,15 @@ public class ItemUtil {
             if (!is.isDataOverridden(dtc)) continue;
             switch (dtc) {
                 case final DataComponentType.NonValued nvd -> {
-                    if (nvd.key().value().equals(OLD_PDC)) continue;
+                    if (CUSTOM_DATA.equals(nvd.key().value())) continue;
                     res.append(seps[0].get()).append(ofKey(nvd));
                 }
                 case final DataComponentType.Valued<?> vld -> append(is, res, vld);
                 default -> {}
             }
         }
-        final PersistentDataContainerView pdc = is.getPersistentDataContainer();
-        if (pdc.isEmpty()) return res.toString();
-        try {
-            res.append(seps[0].get()).append(PDC.ID)
-                .append(seps[1].get())
-                .append(Base64Coder.encode(pdc.serializeToBytes()));
-        } catch (IOException e) {}
+        if (Nms.hasCustomData(is)) res.append(seps[0].get()).append(CUSTOM_DATA)
+            .append(seps[1].get()).append(Nms.getCustomData(is, seps[1]));
         return res.toString();
     }
 
@@ -1093,15 +1060,8 @@ public class ItemUtil {
                     }
                     continue;
                 }
-                if (PDC.ID.equals(dsp[0])) {
-                    it.editPersistentDataContainer(pdc -> {
-                        try {pdc.readFromBytes(Base64Coder.decode(dsp[1]));}
-                        catch (IOException | IllegalArgumentException e) {
-                            Main.log_warn("Couldnt parse pdc of " + dsp[1] + ", trying old");
-                            final DataParser.Parser<PDC.Data> prs = parsers.get(DataParser.PDC_TYPE);
-                            if (prs != null) Nms.setCustomData(it, prs.parse(dsp[1]));
-                        }
-                    });
+                if (CUSTOM_DATA.equals(dsp[0])) {
+                    Nms.setCustomData(it, dsp[1], seps[1]);
                     continue;
                 }
                 if (Registry.DATA_COMPONENT_TYPE.get(Key.key(dsp[0]))
