@@ -178,7 +178,7 @@ public final class CraftManager implements Listener {
         }
 
         Bukkit.addRecipe(recipeServer);
-        crafts.put(nsk, new Craft(recipeLocal, p -> true));
+        crafts.put(nsk, new Craft(recipeLocal, _ -> true));
     }
 
     private static RecipeChoice typeChoiceOf(final ItemStack it) {

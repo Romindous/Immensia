@@ -2,10 +2,7 @@ package ru.immensia.utils.strings;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -35,6 +32,8 @@ public class StringUtil {
 
     public static final char CHAR_NA = '○';
     public static final String NA = String.valueOf(CHAR_NA);
+    public static final char CHAR_NR = '⦻';
+    public static final String NR = String.valueOf(CHAR_NR);
 
     public static final String UPPERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     public static final String LOWERS = "abcdefghijklmnopqrstuvwxyz";
@@ -59,7 +58,7 @@ public class StringUtil {
                 if (ch.length() != len) continue;
                 sb.append("|").append(ch);
             }
-            pat = Pattern.compile(sb.substring(1));
+            pat = Pattern.compile("(?<!⦻)(" + sb.substring(1) + ")");
         }
 
         Split(final String reject, final char... chars) {
@@ -67,7 +66,7 @@ public class StringUtil {
             this.len = 1;
             this.chars = new String[chars.length];
             for (int i = 0; i != chars.length; i++) this.chars[i] = String.valueOf(chars[i]);
-            pat = Pattern.compile("[" + new String(chars) + "]");
+            pat = Pattern.compile("(?<!⦻)[" + new String(chars) + "]");
         }
 
         public String[] split(final String str) {
@@ -75,12 +74,41 @@ public class StringUtil {
         }
 
         public String[] split(final String str, final boolean once) {
-            if (once) {
+            if (once && str.indexOf(CHAR_NR) == -1) {
                 final int ix = index(str);
                 return ix < 0 ? new String[]{str}
                     : new String[]{str.substring(0, ix), str.substring(ix + len)};
             }
-            return pat.split(str);
+
+            final String[] spl = pat.split(str);
+            return once && spl.length > 1 ?
+                new String[]{str.substring(0, spl[0].length()),
+                str.substring(spl[0].length() + len)} : spl;
+        }
+
+        public static String allMute(String str) {
+            for (final Split s : values()) str = s.mute(str);
+            return str;
+        }
+
+        public String mute(String str) {
+            for (final String ch : chars) {
+                str = str.replace(ch, NR + get());
+            }
+            return str;
+        }
+
+        public static String allUnmute(String str) {
+            for (final Split s : values()) str = s.unmute(str);
+            return str;
+        }
+
+        public String unmute(String str) {
+            if (str.indexOf(CHAR_NR) == -1) return str;
+            for (final String ch : chars) {
+                str = str.replace(NR + ch, get());
+            }
+            return str;
         }
 
         public int index(final String str) {

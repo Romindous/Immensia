@@ -3,7 +3,10 @@ package ru.immensia.utils;
 import java.util.Collection;
 import com.destroystokyo.paper.ParticleBuilder;
 import io.papermc.paper.math.Position;
-import org.bukkit.*;
+import net.kyori.adventure.sound.Sound;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.*;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -136,36 +139,33 @@ public class EntityUtil {
     }
 
 
-    public static void effect(final Entity ent, final Sound snd, final float pt, final Particle pr) {
+    public static void effect(final Entity ent, final org.bukkit.Sound snd, final float pt, final Particle pr) {
         final double hd2 = ent.getHeight() * 0.55d;
         final double wd2 = ent.getWidth() * 0.6d;
-        final Location loc = center(ent);
-        new ParticleBuilder(pr).location(loc).count((int) (hd2 * wd2 * 28d))
+        new ParticleBuilder(pr).location(center(ent)).count((int) (hd2 * wd2 * 28d))
             .offset(wd2, hd2, wd2).speed(0d).allPlayers().spawn();
-        loc.getWorld().playSound(loc, snd, 1f, pt);
+        ent.getWorld().playSound(Sound.sound(snd, ent, 1f, pt), ent);
     }
 
-    public static void effect(final Entity ent, final Sound snd, final float pt, final Particle pr, final Object data) {
+    public static void effect(final Entity ent, final org.bukkit.Sound snd, final float pt, final Particle pr, final Object data) {
         final double hd2 = ent.getHeight() * 0.55d;
         final double wd2 = ent.getWidth() * 0.6d;
-        final Location loc = center(ent);
-        final ParticleBuilder pb = new ParticleBuilder(pr).location(loc).count((int) (hd2 * wd2 * 28d));
+        final ParticleBuilder pb = new ParticleBuilder(pr).location(center(ent)).count((int) (hd2 * wd2 * 28d));
         if (data != null && pr.getDataType().isAssignableFrom(data.getClass())) pb.data(data);
         pb.offset(wd2, hd2, wd2).speed(0d).allPlayers().spawn();
-        loc.getWorld().playSound(loc, snd, 1f, pt);
+        ent.getWorld().playSound(Sound.sound(snd, ent, 1f, pt), ent);
     }
 
     private static final double TR_DST = 4d, TR_DEL = 1.4d;
     private static final int TR_TIME = (int) (TR_DST * TR_DEL);
-    public static void moveffect(final Entity ent, final Sound snd, final float pt, final Color color) {
+    public static void moveffect(final Entity ent, final org.bukkit.Sound snd, final float pt, final Color color) {
         final double hd2 = ent.getHeight() * 0.75d;
         final double wd2 = ent.getWidth() * 0.75d;
-        final Location loc = center(ent);
         final Vector vel = ent.getVelocity();
         final double dY = vel.getY() / (TR_DST * TR_DEL);
         final Vector dir = new Vector(vel.getX(), vel.getY() - Math.abs(dY), vel.getZ()).multiply(TR_DST);
-        PartUtil.trail(loc, dir.add(vel.normalize()), (int) (hd2 * wd2 * 40d), Position.fine(wd2, hd2, wd2), color, TR_TIME);
-        loc.getWorld().playSound(loc, snd, 1f, pt);
+        PartUtil.trail(center(ent), dir.add(vel.normalize()), (int) (hd2 * wd2 * 40d), Position.fine(wd2, hd2, wd2), color, TR_TIME);
+        ent.getWorld().playSound(Sound.sound(snd, ent, 1f, pt), ent);
     }
 
     public static Location center(final Entity ent) {

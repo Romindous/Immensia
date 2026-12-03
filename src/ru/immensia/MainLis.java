@@ -62,7 +62,7 @@ import ru.immensia.entities.mobs.DragonBoss;
 import ru.immensia.items.ItemBuilder;
 import ru.immensia.items.SpecialItem;
 import ru.immensia.items.crafts.CraftManager;
-import ru.immensia.objects.Loot;
+import ru.immensia.objects.Grave;
 import ru.immensia.utils.*;
 import ru.immensia.utils.locs.BVec;
 import ru.immensia.utils.locs.LocUtil;
@@ -104,14 +104,7 @@ public class MainLis implements Listener {
 //    private static final Map<UUID, Loot>
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onDth(final PlayerDeathEvent e) {
-        Loot.drop(e)
-        if (Loot.drop(e) == null) {
-            e.setDroppedExp(p.calculateTotalExperiencePoints() >> 1);
-        } else {
-            e.setDroppedExp(p.calculateTotalExperiencePoints() >> 1);
-        }
-    }
+    public void onDth(final PlayerDeathEvent e) {Grave.drop(e);}
 
 	/*@EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
 	public void onInput(final PlayerInputEvent e) {
@@ -187,7 +180,7 @@ public class MainLis implements Listener {
         if (e.getEntity() instanceof final EnderCrystal ec)
             DragonBoss.spawnChild(EntityUtil.center(ec));
 
-        e.blockList().removeIf(block -> Loot.LOCS.containsKey(BVec.of(block)));
+        e.blockList().removeIf(block -> Grave.LOCS.containsKey(BVec.of(block)));
     }
 
     private static final Set<DamageType> TICKED = Set.of(DamageType.ON_FIRE,
@@ -411,9 +404,9 @@ public class MainLis implements Listener {
         }
 
         final Block b = e.getClickedBlock();
-        if (b != null && b.getType() == Loot.GRAVE.getMaterial()) {
-            final Loot lt = Loot.LOCS.remove(BVec.of(b));
-            if (lt != null) lt.pickup(p, b);
+        if (b != null && b.getType() == Grave.GRAVE.getMaterial()) {
+            final Grave lt = Grave.LOCS.remove(BVec.of(b));
+            if (lt != null) lt.pickup(p);
         }
     }
 

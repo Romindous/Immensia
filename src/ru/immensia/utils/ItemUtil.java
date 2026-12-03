@@ -12,6 +12,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.*;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.persistence.PersistentDataContainerView;
+import io.papermc.paper.potion.SuspiciousEffectEntry;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.key.InvalidKeyException;
@@ -150,7 +151,7 @@ public class ItemUtil {
             left = true;
         }
         if (left) {
-            ScreenUtil.sendActionBarDirect(p, "§4В твоем инвентаре не было места, предмет выпал рядом!");
+            ScreenUtil.sendActionBarDirect(p, "<beige>Leftover items were dropped!");
         }
     }
 
@@ -400,17 +401,19 @@ public class ItemUtil {
                     NumUtil.floatOf(mods[1], 0f), NumUtil.floatOf(mods[2], 0f));
             }
         });
-        dataParser.put(DataComponentTypes.ATTACK_ANIMATION, new DataParser.Parser<>() {
-            public String write(final SwingAnimation val) {
-                return val.type().name() + seps[1].get() + val.duration();
+        dataParser.put(DataComponentTypes.PIERCING_WEAPON, new DataParser.Parser<>() {
+            public String write(final PiercingWeapon val) {
+                final Key snd = val.sound(), hsd = val.hitSound();
+                return String.join(seps[1].get(), String.valueOf(val.dealsKnockback()), String.valueOf(val.dismounts()),
+                    snd == null ? StringUtil.NA : ofKey(snd), hsd == null ? StringUtil.NA : ofKey(hsd));
             }
 
-            public SwingAnimation parse(final String str) {
+            public PiercingWeapon parse(final String str) {
                 final String[] parts = seps[1].split(str);
-                final SwingAnimation.Builder bld = SwingAnimation.swingAnimation();
-                if (!ClassUtil.check(parts, 2, false)) return bld.build();
-                return bld.type(SwingAnimation.Animation.valueOf(parts[0]))
-                    .duration(NumUtil.intOf(parts[1], 0)).build();
+                final PiercingWeapon.Builder bld = PiercingWeapon.piercingWeapon();
+                if (!ClassUtil.check(parts, 4, false)) return bld.build();
+                return bld.dealsKnockback(Boolean.parseBoolean(parts[0])).dismounts(Boolean.parseBoolean(parts[1]))
+                    .sound(StringUtil.isNA(parts[2]) ? null : Key.key(parts[2])).sound(StringUtil.isNA(parts[3]) ? null : Key.key(parts[3])).build();
             }
         });
         dataParser.put(DataComponentTypes.MINIMUM_ATTACK_CHARGE, new DataParser.Parser<>() {
@@ -465,33 +468,6 @@ public class ItemUtil {
                 return bld.build();
             }
         });
-        dataParser.put(DataComponentTypes.DAMAGE, new DataParser.Parser<>() {
-            public String write(final Integer val) {
-                return val.toString();
-            }
-
-            public Integer parse(final String str) {
-                return NumUtil.intOf(str, 0);
-            }
-        });
-        dataParser.put(DataComponentTypes.ITEM_NAME, new DataParser.Parser<>() {
-            public String write(final Component val) {
-                return TCUtil.deform(val);
-            }
-
-            public Component parse(final String str) {
-                return TCUtil.form(str);
-            }
-        });
-        dataParser.put(DataComponentTypes.CUSTOM_NAME, new DataParser.Parser<>() {
-            public String write(final Component val) {
-                return TCUtil.deform(val);
-            }
-
-            public Component parse(final String str) {
-                return TCUtil.form(str);
-            }
-        });
         dataParser.put(DataComponentTypes.LORE, new DataParser.Parser<>() {
             public String write(final ItemLore val) {
                 return String.join(seps[1].get(), val.lines().stream().map(TCUtil::deform).toArray(i -> new String[i]));
@@ -539,6 +515,15 @@ public class ItemUtil {
                 return DamageResistant.damageResistant(IStrap.regSetOf(Arrays.stream(seps[1].split(str)).map(Key::key).toList(), RegistryKey.DAMAGE_TYPE));
             }
         });
+        dataParser.put(DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER, new DataParser.Parser<>() {
+            public String write(final OminousBottleAmplifier val) {
+                return String.valueOf(val.amplifier());
+            }
+
+            public OminousBottleAmplifier parse(final String str) {
+                return OminousBottleAmplifier.amplifier(NumUtil.intOf(str, 0));
+            }
+        });
         dataParser.put(DataComponentTypes.ENCHANTABLE, new DataParser.Parser<>() {
             public String write(final Enchantable val) {
                 return String.valueOf(val.value());
@@ -555,50 +540,6 @@ public class ItemUtil {
 
             public Boolean parse(final String str) {
                 return Boolean.parseBoolean(str);
-            }
-        });
-        dataParser.put(DataComponentTypes.ENCHANTMENTS, new DataParser.Parser<>() {
-            public String write(final ItemEnchantments val) {
-                final StringBuilder sb = new StringBuilder();
-                for (final Map.Entry<Enchantment, Integer> ie : val.enchantments().entrySet()) {
-                    sb.append(seps[1].get()).append(ofKey(ie.getKey()))
-                        .append(seps[2].get()).append(ie.getValue().intValue());
-                }
-                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
-            }
-
-            public ItemEnchantments parse(final String str) {
-                final String[] parts = seps[1].split(str);
-                final ItemEnchantments.Builder bld = ItemEnchantments.itemEnchantments();
-                if (!ClassUtil.check(parts, 1, true)) return bld.build();
-                for (int i = 0; i != parts.length; i++) {
-                    final String[] mod = seps[2].split(parts[i]);
-                    if (!ClassUtil.check(mod, 2, false)) continue;
-                    bld.add(IStrap.get(Key.key(mod[0]), Enchantment.AQUA_AFFINITY), NumUtil.intOf(mod[1], 0));
-                }
-                return bld.build();
-            }
-        });
-        dataParser.put(DataComponentTypes.STORED_ENCHANTMENTS, new DataParser.Parser<>() {
-            public String write(final ItemEnchantments val) {
-                final StringBuilder sb = new StringBuilder();
-                for (final Map.Entry<Enchantment, Integer> ie : val.enchantments().entrySet()) {
-                    sb.append(seps[1].get()).append(ofKey(ie.getKey()))
-                        .append(seps[2].get()).append(ie.getValue().intValue());
-                }
-                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
-            }
-
-            public ItemEnchantments parse(final String str) {
-                final String[] parts = seps[1].split(str);
-                final ItemEnchantments.Builder bld = ItemEnchantments.itemEnchantments();
-                if (!ClassUtil.check(parts, 1, true)) return bld.build();
-                for (int i = 0; i != parts.length; i++) {
-                    final String[] mod = seps[2].split(parts[i]);
-                    if (!ClassUtil.check(mod, 2, false)) continue;
-                    bld.add(IStrap.get(Key.key(mod[0]), Enchantment.AQUA_AFFINITY), NumUtil.intOf(mod[1], 0));
-                }
-                return bld.build();
             }
         });
         dataParser.put(DataComponentTypes.EQUIPPABLE, new DataParser.Parser<>() {
@@ -647,6 +588,15 @@ public class ItemUtil {
                 return bld.build();
             }
         });
+        dataParser.put(DataComponentTypes.VILLAGER_FOOD, new DataParser.Parser<>() {
+            public String write(final VillagerFood val) {
+                return String.valueOf(val.nutrition());
+            }
+
+            public VillagerFood parse(final String str) {
+                return VillagerFood.villagerFood(NumUtil.intOf(str, 0));
+            }
+        });
         dataParser.put(DataComponentTypes.FOOD, new DataParser.Parser<>() {
             public String write(final FoodProperties val) {
                 return String.join(seps[1].get(), String.valueOf(val.nutrition()),
@@ -687,15 +637,6 @@ public class ItemUtil {
                     IStrap.get(Key.key(parts[parts.length - 1]), TrimPattern.COAST))).build();
             }
         });
-        dataParser.put(DataComponentTypes.MAX_DAMAGE, new DataParser.Parser<>() {
-            public String write(final Integer val) {
-                return val.toString();
-            }
-
-            public Integer parse(final String str) {
-                return NumUtil.intOf(str, 1);
-            }
-        });
         dataParser.put(DataComponentTypes.POTION_CONTENTS, new DataParser.Parser<>() {
             public String write(final PotionContents val) {
                 final StringBuilder sb = new StringBuilder();
@@ -722,15 +663,6 @@ public class ItemUtil {
                         NumUtil.intOf(mod[1], 0), NumUtil.intOf(mod[2], 0), !vis, vis, vis));
                 }
                 return bld.build();
-            }
-        });
-        dataParser.put(DataComponentTypes.MAX_STACK_SIZE, new DataParser.Parser<>() {
-            public String write(final Integer val) {
-                return val.toString();
-            }
-
-            public Integer parse(final String str) {
-                return NumUtil.intOf(str, 1);
             }
         });
         dataParser.put(DataComponentTypes.REPAIRABLE, new DataParser.Parser<>() {
@@ -854,7 +786,7 @@ public class ItemUtil {
                 bld.blockDelaySeconds(NumUtil.floatOf(parts[0], 0f));
                 bld.disableCooldownScale(NumUtil.floatOf(parts[1], 1f));
                 if (!StringUtil.isNA(parts[2])) bld.bypassedBy(IStrap.regSetOf(Arrays
-                    .stream(parts[2].split(str)).map(Key::key).toList(), RegistryKey.DAMAGE_TYPE));
+                    .stream(seps[2].split(parts[2])).map(Key::key).toList(), RegistryKey.DAMAGE_TYPE));
                 if (!StringUtil.isNA(parts[3])) bld.blockSound(Key.key(parts[3]));
                 if (!StringUtil.isNA(parts[4])) bld.disableSound(Key.key(parts[4]));
                 return bld.build();
@@ -874,18 +806,249 @@ public class ItemUtil {
                     .disableBlockingForSeconds(NumUtil.floatOf(parts[1], 0f)).build();
             }
         });
+        dataParser.put(DataComponentTypes.SUSPICIOUS_STEW_EFFECTS, new DataParser.Parser<>() {
+            public String write(final SuspiciousStewEffects val) {
+                final StringBuilder sb = new StringBuilder();
+                for (final SuspiciousEffectEntry see : val.effects()) {
+                    sb.append(seps[1].get()).append(ofKey(see.effect())).append(seps[2].get()).append(see.duration());
+                }
+                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
+            }
+
+            public SuspiciousStewEffects parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final SuspiciousStewEffects.Builder bld = SuspiciousStewEffects.suspiciousStewEffects();
+                if (!ClassUtil.check(parts, 1, true)) return bld.build();
+                for (int i = 0; i != parts.length; i++) {
+                    final String[] mod = seps[2].split(parts[i]);
+                    if (!ClassUtil.check(mod, 2, false)) continue;
+                    bld.add(SuspiciousEffectEntry.create(Registry.POTION_EFFECT_TYPE.get(Key.key(mod[0])),
+                        NumUtil.intOf(mod[1], 0)));
+                }
+                return bld.build();
+            }
+        });
+        dataParser.put(DataComponentTypes.SULFUR_CUBE_CONTENT, new DataParser.Parser<>() {
+            public String write(final SulfurCubeContent val) {
+                return StringUtil.Split.allMute(ItemUtil.write(val.absorbedItem()));
+            }
+
+            public SulfurCubeContent parse(final String str) {
+                return SulfurCubeContent.sulfurCubeContent(ItemUtil.parse(StringUtil.Split.allUnmute(str)));
+            }
+        });
+        dataParser.put(DataComponentTypes.USE_REMAINDER, new DataParser.Parser<>() {
+            public String write(final UseRemainder val) {
+                return StringUtil.Split.allMute(ItemUtil.write(val.transformInto()));
+            }
+
+            public UseRemainder parse(final String str) {
+                return UseRemainder.useRemainder(ItemUtil.parse(StringUtil.Split.allUnmute(str)));
+            }
+        });
+        dataParser.put(DataComponentTypes.CHARGED_PROJECTILES, new DataParser.Parser<>() {
+            public String write(final ChargedProjectiles val) {
+                final StringBuilder sb = new StringBuilder();
+                for (final ItemStack it : val.projectiles()) {
+                    sb.append(seps[1].get()).append(StringUtil.Split.allMute(ItemUtil.write(it)));
+                }
+                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
+            }
+
+            public ChargedProjectiles parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final ChargedProjectiles.Builder bld = ChargedProjectiles.chargedProjectiles();
+                if (!ClassUtil.check(parts, 1, true)) return bld.build();
+                for (int i = 0; i != parts.length; i++) {
+                    bld.add(ItemUtil.parse(StringUtil.Split.allUnmute(parts[i])));
+                }
+                return bld.build();
+            }
+        });
+        dataParser.put(DataComponentTypes.BUNDLE_CONTENTS, new DataParser.Parser<>() {
+            public String write(final BundleContents val) {
+                final StringBuilder sb = new StringBuilder();
+                for (final ItemStack it : val.contents()) {
+                    sb.append(seps[1].get()).append(StringUtil.Split.allMute(ItemUtil.write(it)));
+                }
+                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
+            }
+
+            public BundleContents parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final BundleContents.Builder bld = BundleContents.bundleContents();
+                if (!ClassUtil.check(parts, 1, true)) return bld.build();
+                for (int i = 0; i != parts.length; i++) {
+                    bld.add(ItemUtil.parse(StringUtil.Split.allUnmute(parts[i])));
+                }
+                return bld.build();
+            }
+        });
+        dataParser.put(DataComponentTypes.CONTAINER, new DataParser.Parser<>() {
+            public String write(final ItemContainerContents val) {
+                final StringBuilder sb = new StringBuilder();
+                for (final ItemStack it : val.contents()) {
+                    sb.append(seps[1].get()).append(StringUtil.Split.allMute(ItemUtil.write(it)));
+                }
+                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
+            }
+
+            public ItemContainerContents parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final ItemContainerContents.Builder bld = ItemContainerContents.containerContents();
+                if (!ClassUtil.check(parts, 1, true)) return bld.build();
+                for (int i = 0; i != parts.length; i++) {
+                    bld.add(ItemUtil.parse(StringUtil.Split.allUnmute(parts[i])));
+                }
+                return bld.build();
+            }
+        });
+        dataParser.put(DataComponentTypes.POT_DECORATIONS, new DataParser.Parser<>() {
+            public String write(final PotDecorations val) {
+                return String.join(seps[1].get(),
+                    val.back() == null ? StringUtil.NA : val.back().key().asMinimalString(),
+                    val.left() == null ? StringUtil.NA : val.left().key().asMinimalString(),
+                    val.right() == null ? StringUtil.NA : val.right().key().asMinimalString(),
+                    val.front() == null ? StringUtil.NA : val.front().key().asMinimalString());
+            }
+
+            public PotDecorations parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final PotDecorations.Builder bld = PotDecorations.potDecorations();
+                if (!ClassUtil.check(parts, 4, false)) return bld.build();
+                if (!StringUtil.isNA(parts[0])) bld.back(IStrap.get(Key.key(parts[0]), ItemType.BRICK));
+                if (!StringUtil.isNA(parts[1])) bld.left(IStrap.get(Key.key(parts[1]), ItemType.BRICK));
+                if (!StringUtil.isNA(parts[2])) bld.right(IStrap.get(Key.key(parts[2]), ItemType.BRICK));
+                if (!StringUtil.isNA(parts[3])) bld.front(IStrap.get(Key.key(parts[3]), ItemType.BRICK));
+                return bld.build();
+            }
+        });
+        dataParser.put(DataComponentTypes.USE_EFFECTS, new DataParser.Parser<>() {
+            public String write(final UseEffects val) {
+                return String.join(seps[1].get(), String.valueOf(val.canSprint()),
+                    String.valueOf(val.interactVibrations()), String.valueOf(val.speedMultiplier()));
+            }
+
+            public UseEffects parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final UseEffects.Builder bld = UseEffects.useEffects();
+                if (!ClassUtil.check(parts, 3, false)) return bld.build();
+                return bld.canSprint(Boolean.parseBoolean(parts[0]))
+                    .interactVibrations(Boolean.parseBoolean(parts[1]))
+                    .speedMultiplier(NumUtil.floatOf(parts[2], 1f)).build();
+            }
+        });
+        final DataParser.Parser<SwingAnimation> INTER = new DataParser.Parser<>() {
+            public String write(final SwingAnimation val) {
+                return val.type().name() + seps[1].get() + val.duration();
+            }
+
+            public SwingAnimation parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final SwingAnimation.Builder bld = SwingAnimation.swingAnimation();
+                if (!ClassUtil.check(parts, 2, false)) return bld.build();
+                return bld.type(SwingAnimation.Animation.valueOf(parts[0]))
+                    .duration(NumUtil.intOf(parts[1], 0)).build();
+            }
+        };
+        dataParser.put(DataComponentTypes.ATTACK_ANIMATION, INTER);
+        dataParser.put(DataComponentTypes.INTERACT_ANIMATION, INTER);
+        final DataParser.Parser<ItemEnchantments> ENCH = new DataParser.Parser<>() {
+            public String write(final ItemEnchantments val) {
+                final StringBuilder sb = new StringBuilder();
+                for (final Map.Entry<Enchantment, Integer> ie : val.enchantments().entrySet()) {
+                    sb.append(seps[1].get()).append(ofKey(ie.getKey()))
+                        .append(seps[2].get()).append(ie.getValue().intValue());
+                }
+                return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
+            }
+
+            public ItemEnchantments parse(final String str) {
+                final String[] parts = seps[1].split(str);
+                final ItemEnchantments.Builder bld = ItemEnchantments.itemEnchantments();
+                if (!ClassUtil.check(parts, 1, true)) return bld.build();
+                for (int i = 0; i != parts.length; i++) {
+                    final String[] mod = seps[2].split(parts[i]);
+                    if (!ClassUtil.check(mod, 2, false)) continue;
+                    bld.add(IStrap.get(Key.key(mod[0]), Enchantment.AQUA_AFFINITY), NumUtil.intOf(mod[1], 0));
+                }
+                return bld.build();
+            }
+        };
+        dataParser.put(DataComponentTypes.ENCHANTMENTS, ENCH);
+        dataParser.put(DataComponentTypes.STORED_ENCHANTMENTS, ENCH);
+        final DataParser.Parser<Float> FLT = new DataParser.Parser<>() {
+            public String write(final Float val) {
+                return val.toString();
+            }
+
+            public Float parse(final String str) {
+                return NumUtil.floatOf(str, 1f);
+            }
+        };
+        dataParser.put(DataComponentTypes.MINIMUM_ATTACK_CHARGE, FLT);
+        dataParser.put(DataComponentTypes.POTION_DURATION_SCALE, FLT);
+        final DataParser.Parser<Component> COMP = new DataParser.Parser<>() {
+            public String write(final Component val) {
+                return TCUtil.deform(val);
+            }
+
+            public Component parse(final String str) {
+                return TCUtil.form(str);
+            }
+        };
+        dataParser.put(DataComponentTypes.ITEM_NAME, COMP);
+        dataParser.put(DataComponentTypes.CUSTOM_NAME, COMP);
+        final DataParser.Parser<Integer> INT = new DataParser.Parser<>() {
+            public String write(final Integer val) {
+                return val.toString();
+            }
+
+            public Integer parse(final String str) {
+                return NumUtil.intOf(str, 1);
+            }
+        };
+        dataParser.put(DataComponentTypes.MAX_DAMAGE, INT);
+        dataParser.put(DataComponentTypes.MAX_STACK_SIZE, INT);
+        dataParser.put(DataComponentTypes.DAMAGE, new DataParser.Parser<>() {
+            public String write(final Integer val) {
+                return val.toString();
+            }
+
+            public Integer parse(final String str) {
+                return NumUtil.intOf(str, 0);
+            }
+        });
+        final DataParser.Parser<DyeColor> COLOR = new DataParser.Parser<>() {
+            public String write(final DyeColor val) {
+                return val.name();
+            }
+
+            public DyeColor parse(final String str) {
+                return DyeColor.valueOf(str);
+            }
+        };
+        dataParser.put(DataComponentTypes.DYE, COLOR);
+        dataParser.put(DataComponentTypes.BASE_COLOR, COLOR);
+        dataParser.put(DataComponentTypes.WOLF_COLLAR, COLOR);
+        dataParser.put(DataComponentTypes.TROPICAL_FISH_BASE_COLOR, COLOR);
+        dataParser.put(DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR, COLOR);
+        dataParser.put(DataComponentTypes.CAT_COLLAR, COLOR);
+        dataParser.put(DataComponentTypes.SHEEP_COLOR, COLOR);
+        dataParser.put(DataComponentTypes.SHULKER_COLOR, COLOR);
+        dataParser.put(DataComponentTypes.CUSHION_COLOR, COLOR);
         return dataParser;
     }
 
     public static String write(final @Nullable ItemStack is) {
         if (is == null || ItemType.AIR.equals(is.getType().asItemType())) return "air";
-        final StringBuilder res = new StringBuilder(ofKey(is.getType().asItemType()) + StringUtil.Split.MEDIUM.get() + is.getAmount());
+        final StringBuilder res = new StringBuilder(ofKey(is.getType().asItemType()) + seps[1].get() + is.getAmount());
         for (final DataComponentType dtc : is.getDataTypes()) {
             if (!is.isDataOverridden(dtc)) continue;
             switch (dtc) {
                 case final DataComponentType.NonValued nvd -> {
                     if (nvd.key().value().equals(OLD_PDC)) continue;
-                    res.append(StringUtil.Split.LARGE.get()).append(ofKey(nvd));
+                    res.append(seps[0].get()).append(ofKey(nvd));
                 }
                 case final DataComponentType.Valued<?> vld -> append(is, res, vld);
                 default -> {}
@@ -894,8 +1057,8 @@ public class ItemUtil {
         final PersistentDataContainerView pdc = is.getPersistentDataContainer();
         if (pdc.isEmpty()) return res.toString();
         try {
-            res.append(StringUtil.Split.LARGE.get()).append(PDC.ID)
-                .append(StringUtil.Split.MEDIUM.get())
+            res.append(seps[0].get()).append(PDC.ID)
+                .append(seps[1].get())
                 .append(Base64Coder.encode(pdc.serializeToBytes()));
         } catch (IOException e) {}
         return res.toString();

@@ -12,10 +12,11 @@ import io.papermc.paper.persistence.PersistentDataKey;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.keys.DamageTypeKeys;
 import io.papermc.paper.registry.keys.tags.ItemTypeTagKeys;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.damage.DamageSource;
@@ -40,6 +41,7 @@ import ru.immensia.Main;
 import ru.immensia.MainLis;
 import ru.immensia.boot.IStrap;
 import ru.immensia.items.TrimCmd;
+import ru.immensia.objects.Grave;
 import ru.immensia.utils.EntityUtil;
 import ru.immensia.utils.ItemUtil;
 import ru.immensia.utils.strings.StringUtil;
@@ -50,8 +52,8 @@ public class PvPManager implements Listener {
     public static final Set<ItemType> AXES = IStrap.getAll(ItemTypeTagKeys.AXES);
     public static final Set<ItemType> SPEARS = IStrap.getAll(ItemTypeTagKeys.SPEARS);
     public static final Set<ItemType> DUAL_HIT = Set.of(ItemType.DIAMOND_SWORD,
-        ItemType.GOLDEN_SWORD, ItemType.IRON_SWORD, ItemType.WOODEN_SWORD,
-        ItemType.COPPER_SWORD, ItemType.STONE_SWORD, ItemType.NETHERITE_SWORD);
+        ItemType.GOLDEN_SWORD, ItemType.IRON_SWORD, ItemType.WOODEN_SWORD, ItemType.COPPER_SWORD,
+        ItemType.STONE_SWORD, ItemType.NETHERITE_SWORD, ItemType.TRIDENT);
     public static final Set<ItemType> CAN_BLOCK = Set.of(ItemType.DIAMOND_SWORD,
         ItemType.GOLDEN_SWORD, ItemType.IRON_SWORD, ItemType.WOODEN_SWORD,
         ItemType.COPPER_SWORD, ItemType.STONE_SWORD, ItemType.NETHERITE_SWORD,
@@ -81,7 +83,7 @@ public class PvPManager implements Listener {
             DamageTypeKeys.THROWN, DamageTypeKeys.ARROW, DamageTypeKeys.WITHER_SKULL, DamageTypeKeys.WIND_CHARGE), RegistryKey.DAMAGE_TYPE))
         .horizontalBlockingAngle(60).factor(1f).build();
     private static final BlocksAttacks MELEE_BLOCK = BlocksAttacks.blocksAttacks().blockDelaySeconds(0f)
-        .disableSound(IStrap.keyOf(Sound.BLOCK_COPPER_BULB_BREAK)).blockSound(IStrap.keyOf(Sound.BLOCK_COPPER_BULB_STEP))
+        .disableSound(IStrap.keyOf(org.bukkit.Sound.BLOCK_COPPER_BULB_BREAK)).blockSound(IStrap.keyOf(org.bukkit.Sound.BLOCK_COPPER_BULB_STEP))
         .disableCooldownScale(1.5f)/*.bypassedBy(RegTag.BYPASSES_WEAPON.tagKey())*/.addDamageReduction(DMG_RED).build();
 
     public PvPManager() {
@@ -96,6 +98,7 @@ public class PvPManager implements Listener {
         Main.log("§6Активно улучшенное ПВП!");
 
         new TrimCmd();
+        Grave.load();
     }
 
     public void onDisable() {
@@ -115,8 +118,8 @@ public class PvPManager implements Listener {
                 damager.getAttackCooldown());
             return;
         }
-        target.getWorld().playSound(EntityUtil.center(target),
-            Sound.ITEM_SHIELD_BLOCK, 0.8f, 0.8f);
+        target.getWorld().playSound(Sound.sound(org.bukkit.Sound.ITEM_SHIELD_BLOCK,
+            target, 0.8f, 0.8f), target);
         e.setCancelled(true);
         final EquipmentSlot hes = damager.getActiveItemUsedTime() == 0
             ? EquipmentSlot.HAND : damager.getActiveItemHand();
@@ -310,8 +313,8 @@ public class PvPManager implements Listener {
             } else if (target instanceof Mob) {
                 final ItemStack shd = target.getEquipment().getItemInOffHand();
                 if (ItemUtil.is(shd, ItemType.SHIELD)) {
-                    target.getWorld().playSound(EntityUtil.center(target),
-                        Sound.ITEM_SHIELD_BLOCK, 0.8f, 0.8f);
+                    target.getWorld().playSound(Sound.sound(org.bukkit.Sound.ITEM_SHIELD_BLOCK,
+                        target, 0.8f, 0.8f), target);
                     breakShield(target);
                     final ItemType tp = hand.getType().asItemType();
                     if (!AXES.contains(tp) && !(SPEARS.contains(tp)
@@ -394,8 +397,8 @@ public class PvPManager implements Listener {
         if (!(target instanceof Mob) && !(target instanceof ArmorStand)) return;
         final ItemStack shd = target.getEquipment().getItemInOffHand();
         if (!ItemUtil.is(shd, ItemType.SHIELD)) return;
-        target.getWorld().playSound(EntityUtil.center(target),
-            Sound.ITEM_SHIELD_BLOCK, 0.8f, 0.8f);
+        target.getWorld().playSound(Sound.sound(org.bukkit.Sound.ITEM_SHIELD_BLOCK,
+            target, 0.8f, 0.8f), target);
         switch (e.getEntity()) {
             case Trident ignored:
                 breakShield(target);
@@ -422,7 +425,7 @@ public class PvPManager implements Listener {
     }
 
     private static void breakShield(LivingEntity target) {
-        EntityUtil.effect(target, Sound.ITEM_SHIELD_BREAK, 0.8f,
+        EntityUtil.effect(target, org.bukkit.Sound.ITEM_SHIELD_BREAK, 0.8f,
             Particle.ITEM, ItemType.SHIELD.createItemStack());
         target.getEquipment().setItemInOffHand(null);
     }
@@ -494,6 +497,9 @@ public class PvPManager implements Listener {
             }
             it.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, bld.build());
             if (spear) it.setData(DataComponentTypes.USE_COOLDOWN, STAB_USE_CD);
+            else it.setData(DataComponentTypes.PIERCING_WEAPON, PiercingWeapon.piercingWeapon().dismounts(true).dealsKnockback(true)
+                .sound(Key.key("item.spear.attack")).hitSound(Key.key("item.spear.hit")).build());
+            it.setData(DataComponentTypes.MINIMUM_ATTACK_CHARGE, CRIT_CHARGE);
             change = true;
         }
         final KineticWeapon kw = it.getData(DataComponentTypes.KINETIC_WEAPON);
