@@ -111,13 +111,9 @@ public class PvPManager implements Listener {
         if (!e.willAttack()) return;
         final Player damager = e.getPlayer();
         if (!(e.getAttacked() instanceof final LivingEntity target)) return;
+        cooldowns.put(damager.getUniqueId(), damager.getAttackCooldown());
         if (!(target instanceof Mob) && !(target instanceof ArmorStand)) return;
-        final ItemStack shd = target.getEquipment().getItemInOffHand();
-        if (!ItemUtil.is(shd, ItemType.SHIELD)) {
-            cooldowns.put(damager.getUniqueId(),
-                damager.getAttackCooldown());
-            return;
-        }
+        if (!ItemUtil.is(target.getEquipment().getItemInOffHand(), ItemType.SHIELD)) return;
         target.getWorld().playSound(Sound.sound(org.bukkit.Sound.ITEM_SHIELD_BLOCK,
             target, 0.8f, 0.8f), target);
         e.setCancelled(true);

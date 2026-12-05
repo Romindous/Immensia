@@ -83,6 +83,10 @@ public class MainLis implements Listener {
         stacks.put(ItemType.SPLASH_POTION, 16);
         stacks.put(ItemType.LINGERING_POTION, 16);
         stacks.put(ItemType.TOTEM_OF_UNDYING, 4);
+        stacks.put(ItemType.BEETROOT_SOUP, 8);
+        stacks.put(ItemType.MUSHROOM_STEW, 8);
+        stacks.put(ItemType.SUSPICIOUS_STEW, 8);
+        stacks.put(ItemType.RABBIT_STEW, 8);
         bnr = ItemType.WHITE_BANNER.createItemStack();
         final BannerMeta bm = (BannerMeta) bnr.getItemMeta();
         bm.displayName(Component.text("Зловещий Флаг", TextColor.color(0xbb4422)));
@@ -406,7 +410,11 @@ public class MainLis implements Listener {
         final Block b = e.getClickedBlock();
         if (b != null && b.getType() == Grave.GRAVE.getMaterial()) {
             final Grave lt = Grave.LOCS.remove(BVec.of(b));
-            if (lt != null) lt.pickup(p);
+            if (lt != null) {
+                e.setUseItemInHand(Result.DENY);
+                e.setUseInteractedBlock(Result.DENY);
+                lt.pickup(p);
+            }
         }
     }
 

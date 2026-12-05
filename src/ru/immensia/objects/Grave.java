@@ -190,9 +190,8 @@ public class Grave {
             }
             for (int i = max; i != items.length; i++)
                 itq.add(items[i]);
-        } else {
-            itq.addAll(Arrays.asList(items));
-        }
+        } else for (final ItemStack it : items)
+            if (!ItemUtil.isBlank(it, false)) itq.add(it);
 
         inv.setContents(plits);
         for (final EquipmentSlot es : EquipmentSlot.values()) {
