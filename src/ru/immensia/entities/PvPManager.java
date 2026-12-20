@@ -12,7 +12,7 @@ import io.papermc.paper.persistence.PersistentDataKey;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.keys.DamageTypeKeys;
 import io.papermc.paper.registry.keys.tags.ItemTypeTagKeys;
-import net.kyori.adventure.key.Key;
+import io.papermc.paper.registry.set.RegistrySet;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -78,12 +78,12 @@ public class PvPManager implements Listener {
         .of(IStrap.key("stab"), PersistentDataType.BOOLEAN);
     private static final List<DamageReduction> BLOCK_REDS = ItemType.SHIELD
         .getDefaultData(DataComponentTypes.BLOCKS_ATTACKS).damageReductions();
-    private static final DamageReduction DMG_RED = DamageReduction.damageReduction().type(IStrap.regSetOf(Arrays.asList(DamageTypeKeys.MACE_SMASH,
+    private static final DamageReduction DMG_RED = DamageReduction.damageReduction().type(RegistrySet.keySet(RegistryKey.DAMAGE_TYPE, DamageTypeKeys.MACE_SMASH,
             DamageTypeKeys.MOB_ATTACK, DamageTypeKeys.MOB_ATTACK_NO_AGGRO, DamageTypeKeys.MOB_PROJECTILE, DamageTypeKeys.PLAYER_ATTACK, DamageTypeKeys.SPEAR,
-            DamageTypeKeys.THROWN, DamageTypeKeys.ARROW, DamageTypeKeys.WITHER_SKULL, DamageTypeKeys.WIND_CHARGE), RegistryKey.DAMAGE_TYPE))
+            DamageTypeKeys.THROWN, DamageTypeKeys.ARROW, DamageTypeKeys.WITHER_SKULL, DamageTypeKeys.WIND_CHARGE))
         .horizontalBlockingAngle(60).factor(1f).build();
     private static final BlocksAttacks MELEE_BLOCK = BlocksAttacks.blocksAttacks().blockDelaySeconds(0f)
-        .disableSound(IStrap.keyOf(org.bukkit.Sound.BLOCK_COPPER_BULB_BREAK)).blockSound(IStrap.keyOf(org.bukkit.Sound.BLOCK_COPPER_BULB_STEP))
+        .disableSound(org.bukkit.Sound.BLOCK_COPPER_BULB_BREAK).blockSound(org.bukkit.Sound.BLOCK_COPPER_BULB_STEP)
         .disableCooldownScale(1.5f)/*.bypassedBy(RegTag.BYPASSES_WEAPON.tagKey())*/.addDamageReduction(DMG_RED).build();
 
     public PvPManager() {
@@ -494,7 +494,7 @@ public class PvPManager implements Listener {
             it.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, bld.build());
             if (spear) it.setData(DataComponentTypes.USE_COOLDOWN, STAB_USE_CD);
             else it.setData(DataComponentTypes.PIERCING_WEAPON, PiercingWeapon.piercingWeapon().dismounts(true).dealsKnockback(true)
-                .sound(Key.key("item.spear.attack")).hitSound(Key.key("item.spear.hit")).build());
+                .sound(org.bukkit.Sound.ITEM_SPEAR_ATTACK).hitSound(org.bukkit.Sound.ITEM_SPEAR_HIT).build());
             it.setData(DataComponentTypes.MINIMUM_ATTACK_CHARGE, CRIT_CHARGE);
             change = true;
         }

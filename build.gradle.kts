@@ -2,7 +2,7 @@
 import io.papermc.paperweight.userdev.ReobfArtifactConfiguration
 
 group = "ru.immensia"
-version = "3.26.3"
+version = "3.26.4"
 description = "immensia"
 
 
@@ -14,8 +14,9 @@ plugins {
 
 
 dependencies {
-    paperweight.paperDevBundle("26.3.build.+")
+    paperweight.paperDevBundle("26.4.build.+")
 //  compileOnly(fileTree("libs"))
+//    compileOnly("com.github.Romindous:AdvanceAPI:v2.26.40")
 }
 
 repositories {
@@ -25,6 +26,7 @@ repositories {
     }
     mavenCentral()
     gradlePluginPortal()
+    maven { url = uri("https://jitpack.io") }
 }
 
 sourceSets {

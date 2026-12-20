@@ -52,33 +52,20 @@ public class IStrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(final BootstrapContext cntx) {
-        cntx.getLifecycleManager().registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd()
-            // Increase the max level to 20
-            .newHandler(event -> {
+        cntx.getLifecycleManager().registerEventHandler(RegistryEvents
+            .entryAdd(RegistryKey.ENCHANTMENT).newHandler(event -> {// Increase the max level to 2x
                 final EnchantmentRegistryEntry.Builder bld = event.builder();
                 bld.maxLevel(bld.maxLevel() == 1 ? 1 : bld.maxLevel() << 1);
             })
         );
     }
 
-    public static <T extends Keyed> RegistryKeySet<T> regSetOf(final Collection<Key> keys, final RegistryKey<T> reg) {
-        return RegistrySet.keySet(reg, keys.stream().map(k -> TypedKey.create(reg, k)).toList());
+    public static <T extends Keyed> RegistryKeySet<T> regSetOf(final RegistryKey<T> reg, final String... keys) {
+        return RegistrySet.keySet(reg, Arrays.stream(keys).map(k -> TypedKey.create(reg, Key.key(k))).toList());
     }
 
-    @Deprecated
-    public static <T extends Keyed> RegistryKeySet<T> regSetOf(final RegistryKey<T> reg, final Collection<T> keys) {
-        return RegistrySet.keySetFromValues(reg, keys);
-    }
-
-    @Nullable
-    @Deprecated
-    public static <E extends Keyed> E retrieve(final RegistryKey<E> reg, final Key key) {
-        return RegistryAccess.registryAccess().getRegistry(reg).get(key);
-    }
-
-    @Deprecated
-    public static <E extends Keyed> E retrieve(final Key key, final E or) {
-        return get(key, or);
+    public static <T extends Keyed> RegistryKeySet<T> regSetOf(final RegistryKey<T> reg, final Key... keys) {
+        return RegistrySet.keySet(reg, Arrays.stream(keys).map(k -> TypedKey.create(reg, k)).toList());
     }
 
     public static <E extends Keyed> E get(final Key key, final E or) {
@@ -163,7 +150,7 @@ public class IStrap implements PluginBootstrap {
             public @NonNull RegistryKey<T> registryKey() {return key.registryKey();}
             public boolean contains(final @NonNull TypedKey<T> tk) {return keys.contains(tk);}
             public @NonNull @Unmodifiable Collection<TypedKey<T>> values() {return keys;}
-            public @NonNull @Unmodifiable Collection<T> resolve(final @NonNull Registry<T> reg) {
+            public @NonNull @Unmodifiable Collection<T> resolve() {
                 return keys.stream().map(t -> reg.get(t)).toList();
             }
         };
@@ -201,9 +188,9 @@ public class IStrap implements PluginBootstrap {
             final List<Tag<?>> tags = IStrap.tags.get(tk.registryKey());
             if (tags != null) {
                 for (final Tag<?> tg : tags) if (tk.equals(tg.tagKey()))
-                    return new HashSet<>(((Tag<T>) tg).resolve(reg));
+                    return new HashSet<>(((Tag<T>) tg).resolve());
             }
         }
-        return new HashSet<>(reg.getTag(tk).resolve(reg));
+        return new HashSet<>(reg.getTag(tk).resolve());
     }
 }

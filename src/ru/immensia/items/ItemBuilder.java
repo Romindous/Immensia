@@ -291,7 +291,6 @@ public class ItemBuilder {
                 return disEnchant();
         }
         enchs.put(enchant, level);
-        final ItemFlag flag = stored ? ItemFlag.HIDE_STORED_ENCHANTS : ItemFlag.HIDE_ENCHANTS;
         return set(type, ItemEnchantments.itemEnchantments(enchs));
     }
 
@@ -399,7 +398,7 @@ public class ItemBuilder {
         cnb.consumeSeconds(ticks * 0.05f);
         cnb.hasConsumeParticles(true);
         cnb.animation(iua);
-        cnb.sound(IStrap.keyOf(snd));
+        cnb.sound(snd);
         return set(DataComponentTypes.CONSUMABLE, cnb.build());
     }
 
@@ -410,7 +409,7 @@ public class ItemBuilder {
         cnb.consumeSeconds(ticks * 0.05f);
         cnb.hasConsumeParticles(false);
         cnb.animation(iua);
-        cnb.sound(IStrap.keyOf(snd));
+        cnb.sound(snd);
         return set(DataComponentTypes.CONSUMABLE, cnb.build());
     }
 

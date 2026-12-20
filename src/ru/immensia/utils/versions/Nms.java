@@ -292,10 +292,6 @@ public class Nms {
         return MinecraftServer.TPS;
     }
 
-    public static int getitemDespawnRate(final World w) { //skyworld
-        return Craft.toNMS(w).spigotConfig.itemDespawnRate;
-    }
-
     public static EntityType typeByClass(final Class<? extends LivingEntity> cls) {
         return CraftEntityTypes.getEntityTypeData(cls).entityType();
     }

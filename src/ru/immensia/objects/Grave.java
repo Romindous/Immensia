@@ -32,6 +32,7 @@ import ru.immensia.Main;
 import ru.immensia.utils.BlockUtil;
 import ru.immensia.utils.ClassUtil;
 import ru.immensia.utils.ItemUtil;
+import ru.immensia.utils.NumUtil;
 import ru.immensia.utils.locs.BVec;
 import ru.immensia.utils.locs.LocFinder;
 import ru.immensia.utils.locs.LocUtil;
@@ -44,10 +45,7 @@ public class Grave {
 
     private static final Path FILE = Path.of(Main.plug.getDataFolder().getAbsolutePath(), "graves.yml");
     private static final String LOOT = "loot", EXTRA = "extra", NAME = "name", LOC = "loc", XP = "xp";
-    private static final LocFinder.Check[] CHECKS = {
-        (LocFinder.TypeCheck) (bt, y) -> bt.hasCollision() && bt.isOccluding(),
-        (LocFinder.TypeCheck) (bt, y) -> LocUtil.isPassable(bt) && !(bt instanceof Levelled)
-    };
+    private static final int Y_DIFF = 5;
 
     private final UUID id;
     private final BVec loc;
@@ -117,16 +115,25 @@ public class Grave {
         }
 
         final BVec plc = BVec.of(pl);
-        final BVec loc = new LocFinder(plc, CHECKS)
+        final int tgtY = Math.clamp(plc.y, pl.getWorld().getMinHeight(), pl.getWorld().getMaxHeight());
+        final BVec close = new LocFinder(plc, new LocFinder.Check[]{
+            (LocFinder.TypeCheck) (bt, y) -> bt.hasCollision() && bt.isOccluding() && NumUtil.abs(tgtY - y) < Y_DIFF,
+            (LocFinder.TypeCheck) (bt, y) -> LocUtil.isPassable(bt) && !(bt instanceof Levelled) && NumUtil.abs(tgtY - y) < Y_DIFF
+        })
             .find(LocFinder.DYrect.BOTH, 10, 1);
-        if (loc == null) {
+        final BVec far = close == null ? new LocFinder(plc, new LocFinder.Check[]{
+            (LocFinder.TypeCheck) (bt, y) -> bt.hasCollision() && bt.isOccluding(),
+            (LocFinder.TypeCheck) (bt, y) -> LocUtil.isPassable(bt) && !(bt instanceof Levelled)
+        })
+            .find(LocFinder.DYrect.BOTH, 10, 1) : close;
+        if (far == null) {
             pl.sendMessage(TCUtil.form(Main.PREFIX + "You died at: §7(§6"
                 + plc.x + "§7, §6" + plc.y + "§7, §6" + plc.z + "§7)"));
             return null;
         }
         pl.sendMessage(TCUtil.form(Main.PREFIX + "Your grave spawned at: §7(§6"
             + plc.x + "§7, §6" + plc.y + "§7, §6" + plc.z + "§7)"));
-        final Grave gr = new Grave(loc, its, pl.getName());
+        final Grave gr = new Grave(far, its, pl.getName());
         gr.xp = pl.calculateTotalExperiencePoints() >> 1;
         gr.spawn();
         e.setDroppedExp(0);

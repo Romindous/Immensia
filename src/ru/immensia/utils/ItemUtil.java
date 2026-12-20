@@ -13,6 +13,7 @@ import io.papermc.paper.persistence.PersistentDataContainerView;
 import io.papermc.paper.potion.SuspiciousEffectEntry;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.TypedKey;
 import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -45,6 +46,7 @@ public class ItemUtil {
     private static final Set<ItemType> POTION;
     private static final Pattern regex;
     private static final Registry<Attribute> ATTR_REG;
+    private static final Sound DEF_SOUND = Sound.UI_BUTTON_CLICK;
 //    private static final Gson GSON;
 
     static {
@@ -344,7 +346,7 @@ public class ItemUtil {
         });
         dataParser.put(DataComponentTypes.KINETIC_WEAPON, new DataParser.Parser<>() {
             public String write(final KineticWeapon val) {
-                final Key snd = val.sound(), hsd = val.hitSound();
+                final Sound snd = val.sound(), hsd = val.hitSound();
                 return String.join(seps[1].get(), String.valueOf(val.delayTicks()), String.valueOf(val.contactCooldownTicks()),
                     StringUtil.toSigFigs(val.forwardMovement(), (byte) 2), StringUtil.toSigFigs(val.damageMultiplier(), (byte) 2),
                     snd == null ? StringUtil.NA : ofKey(snd), hsd == null ? StringUtil.NA : ofKey(hsd), fromCond(val.damageConditions()),
@@ -362,8 +364,10 @@ public class ItemUtil {
                 if (!ClassUtil.check(parts, 9, false)) return bld.build();
                 return bld.delayTicks(NumUtil.intOf(parts[0], 0)).contactCooldownTicks(NumUtil.intOf(parts[1], 0))
                     .forwardMovement(NumUtil.floatOf(parts[2], 0f)).damageMultiplier(NumUtil.floatOf(parts[3], 1f))
-                    .sound(StringUtil.isNA(parts[4]) ? null : Key.key(parts[4])).sound(StringUtil.isNA(parts[5]) ? null : Key.key(parts[5]))
-                    .damageConditions(parceCond(parts[6])).dismountConditions(parceCond(parts[7])).knockbackConditions(parceCond(parts[8])).build();
+                    .sound(StringUtil.isNA(parts[4]) ? null : IStrap.get(Key.key(parts[4]), DEF_SOUND))
+                    .sound(StringUtil.isNA(parts[5]) ? null : IStrap.get(Key.key(parts[5]), DEF_SOUND))
+                    .damageConditions(parceCond(parts[6])).dismountConditions(parceCond(parts[7]))
+                    .knockbackConditions(parceCond(parts[8])).build();
             }
 
             private KineticWeapon.Condition parceCond(final String cnd) {
@@ -375,7 +379,7 @@ public class ItemUtil {
         });
         dataParser.put(DataComponentTypes.PIERCING_WEAPON, new DataParser.Parser<>() {
             public String write(final PiercingWeapon val) {
-                final Key snd = val.sound(), hsd = val.hitSound();
+                final Sound snd = val.sound(), hsd = val.hitSound();
                 return String.join(seps[1].get(), String.valueOf(val.dealsKnockback()), String.valueOf(val.dismounts()),
                     snd == null ? StringUtil.NA : ofKey(snd), hsd == null ? StringUtil.NA : ofKey(hsd));
             }
@@ -385,7 +389,8 @@ public class ItemUtil {
                 final PiercingWeapon.Builder bld = PiercingWeapon.piercingWeapon();
                 if (!ClassUtil.check(parts, 4, false)) return bld.build();
                 return bld.dealsKnockback(Boolean.parseBoolean(parts[0])).dismounts(Boolean.parseBoolean(parts[1]))
-                    .sound(StringUtil.isNA(parts[2]) ? null : Key.key(parts[2])).sound(StringUtil.isNA(parts[3]) ? null : Key.key(parts[3])).build();
+                    .sound(StringUtil.isNA(parts[2]) ? null : IStrap.get(Key.key(parts[2]), DEF_SOUND))
+                    .sound(StringUtil.isNA(parts[3]) ? null : IStrap.get(Key.key(parts[3]), DEF_SOUND)).build();
             }
         });
         dataParser.put(DataComponentTypes.MINIMUM_ATTACK_CHARGE, new DataParser.Parser<>() {
@@ -397,30 +402,23 @@ public class ItemUtil {
                 return NumUtil.floatOf(str, 0f);
             }
         });
-        dataParser.put(DataComponentTypes.TOOLTIP_STYLE, new DataParser.Parser<>() {
+        final DataParser.Parser<Key> KEY = new DataParser.Parser<>() {
             public String write(final Key val) {
-                return val.asMinimalString();
+                return ofKey(val);
             }
 
             public Key parse(final String str) {
                 return Key.key(str);
             }
-        });
-        dataParser.put(DataComponentTypes.ITEM_MODEL, new DataParser.Parser<>() {
-            public String write(final Key val) {
-                return val.asMinimalString();
-            }
-
-            public Key parse(final String str) {
-                return Key.key(str);
-            }
-        });
+        };
+        dataParser.put(DataComponentTypes.TOOLTIP_STYLE, KEY);
+        dataParser.put(DataComponentTypes.ITEM_MODEL, KEY);
         dataParser.put(DataComponentTypes.ATTRIBUTE_MODIFIERS, new DataParser.Parser<>() {
             public String write(final ItemAttributeModifiers val) {
                 final StringBuilder sb = new StringBuilder();
                 for (final ItemAttributeModifiers.Entry ie : val.modifiers()) {
                     final AttributeModifier mod = ie.modifier();
-                    sb.append(seps[1].get()).append(String.join(seps[2].get(), ofRegKey(Main.registries.ATTRIBS, ie.attribute()), ofKey(mod),
+                    sb.append(seps[1].get()).append(String.join(seps[2].get(), ofKey(ie.attribute()), ofKey(mod),
                         StringUtil.toSigFigs(mod.getAmount(), (byte) 4), mod.getOperation().name(), mod.getSlotGroup().toString()));
                 }
                 return sb.isEmpty() ? "" : sb.substring(seps[1].get().length());
@@ -479,12 +477,12 @@ public class ItemUtil {
         });
         dataParser.put(DataComponentTypes.DAMAGE_RESISTANT, new DataParser.Parser<>() {
             public String write(final DamageResistant val) {
-                return String.join(seps[1].get(), val.types().resolve(Main.registries.DAMAGES)
+                return String.join(seps[1].get(), val.types().resolve()
                     .stream().map(t -> ofKey(t.key())).toArray(i -> new String[i]));
             }
 
             public DamageResistant parse(final String str) {
-                return DamageResistant.damageResistant(IStrap.regSetOf(Arrays.stream(seps[1].split(str)).map(Key::key).toList(), RegistryKey.DAMAGE_TYPE));
+                return DamageResistant.damageResistant(IStrap.regSetOf(RegistryKey.DAMAGE_TYPE, seps[1].split(str)));
             }
         });
         dataParser.put(DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER, new DataParser.Parser<>() {
@@ -517,8 +515,8 @@ public class ItemUtil {
         dataParser.put(DataComponentTypes.EQUIPPABLE, new DataParser.Parser<>() {
             public String write(final Equippable val) {
                 final Key model = val.assetId();
-                return String.join(seps[1].get(), val.slot().name(), model == null ? StringUtil.NA : model.asMinimalString(), String.valueOf(val.damageOnHurt()),
-                    String.valueOf(val.dispensable()), String.valueOf(val.swappable()), val.equipSound().asMinimalString());
+                return String.join(seps[1].get(), val.slot().name(), model == null ? StringUtil.NA : ofKey(model), String.valueOf(val.damageOnHurt()),
+                    String.valueOf(val.dispensable()), String.valueOf(val.swappable()), ofKey(val.equipSound().location()));
             }
 
             public Equippable parse(final String str) {
@@ -527,7 +525,7 @@ public class ItemUtil {
                 if (!ClassUtil.check(parts, 6, false)) return bld.build();
                 if (!StringUtil.isNA(parts[1])) bld.assetId(Key.key(parts[1]));
                 return bld.damageOnHurt(Boolean.parseBoolean(parts[2])).dispensable(Boolean.parseBoolean(parts[3]))
-                    .swappable(Boolean.parseBoolean(parts[4])).equipSound(Key.key(parts[5])).build();
+                    .swappable(Boolean.parseBoolean(parts[4])).equipSound(IStrap.get(Key.key(parts[5]), DEF_SOUND)).build();
             }
         });
         dataParser.put(DataComponentTypes.FIREWORKS, new DataParser.Parser<>() {
@@ -586,7 +584,7 @@ public class ItemUtil {
         dataParser.put(DataComponentTypes.USE_COOLDOWN, new DataParser.Parser<>() {
             public String write(final UseCooldown val) {
                 final Key key = val.cooldownGroup();
-                return val.seconds() + seps[1].get() + (key == null ? StringUtil.NA : key.asMinimalString());
+                return val.seconds() + seps[1].get() + (key == null ? StringUtil.NA : ofKey(key));
             }
 
             public UseCooldown parse(final String str) {
@@ -644,8 +642,7 @@ public class ItemUtil {
             }
 
             public Repairable parse(final String str) {
-                return Repairable.repairable(IStrap.regSetOf(Arrays.stream(seps[1].split(str))
-                    .map(Key::key).toList(), RegistryKey.ITEM));
+                return Repairable.repairable(IStrap.regSetOf(RegistryKey.ITEM, seps[1].split(str)));
             }
         });
         dataParser.put(DataComponentTypes.RARITY, new DataParser.Parser<>() {
@@ -681,11 +678,9 @@ public class ItemUtil {
                 for (int i = 2; i != parts.length; i++) {
                     final String[] mod = seps[2].split(parts[i]);
                     if (!ClassUtil.check(mod, 2, true)) continue;
-                    final List<Key> bks = new ArrayList<>(mod.length - 2);
-                    for (int j = 2; j != mod.length; j++) {
-                        bks.add(Key.key(mod[j]));
-                    }
-                    bld.addRule(Tool.rule(IStrap.regSetOf(bks, RegistryKey.BLOCK),
+                    final String[] bks = new String[mod.length - 2];
+                    System.arraycopy(mod, 2, bks, 0, mod.length - 2);
+                    bld.addRule(Tool.rule(IStrap.regSetOf(RegistryKey.BLOCK, bks),
                         NumUtil.floatOf(mod[0], 0f), TriState.valueOf(mod[1])));
                 }
                 return bld.build();
@@ -746,9 +741,9 @@ public class ItemUtil {
                 return String.join(seps[1].get(), String.valueOf(val.blockDelaySeconds()),
                     String.valueOf(val.disableCooldownScale()),
                     val.bypassedBy() == null ? StringUtil.NA : String.join(seps[2].get(), val.bypassedBy()
-                        .resolve(Main.registries.DAMAGES).stream().map(t -> ofKey(t.key())).toArray(i -> new String[i])),
-                    val.blockSound() == null ? StringUtil.NA : val.blockSound().asMinimalString(),
-                    val.disableSound() == null ? StringUtil.NA : val.disableSound().asMinimalString());
+                        .resolve().stream().map(t -> ofKey(t.key())).toArray(i -> new String[i])),
+                    val.blockSound() == null ? StringUtil.NA : ofKey(val.blockSound()),
+                    val.disableSound() == null ? StringUtil.NA : ofKey(val.disableSound()));
             }
 
             public BlocksAttacks parse(final String str) {
@@ -757,10 +752,9 @@ public class ItemUtil {
                 if (!ClassUtil.check(parts, 5, false)) return bld.build();
                 bld.blockDelaySeconds(NumUtil.floatOf(parts[0], 0f));
                 bld.disableCooldownScale(NumUtil.floatOf(parts[1], 1f));
-                if (!StringUtil.isNA(parts[2])) bld.bypassedBy(IStrap.regSetOf(Arrays
-                    .stream(seps[2].split(parts[2])).map(Key::key).toList(), RegistryKey.DAMAGE_TYPE));
-                if (!StringUtil.isNA(parts[3])) bld.blockSound(Key.key(parts[3]));
-                if (!StringUtil.isNA(parts[4])) bld.disableSound(Key.key(parts[4]));
+                if (!StringUtil.isNA(parts[2])) bld.bypassedBy(IStrap.regSetOf(RegistryKey.DAMAGE_TYPE, seps[2].split(parts[2])));
+                if (!StringUtil.isNA(parts[3])) bld.blockSound(IStrap.get(Key.key(parts[3]), DEF_SOUND));
+                if (!StringUtil.isNA(parts[4])) bld.disableSound(IStrap.get(Key.key(parts[4]), DEF_SOUND));
                 return bld.build();
             }
         });
@@ -878,10 +872,10 @@ public class ItemUtil {
         dataParser.put(DataComponentTypes.POT_DECORATIONS, new DataParser.Parser<>() {
             public String write(final PotDecorations val) {
                 return String.join(seps[1].get(),
-                    val.back() == null ? StringUtil.NA : val.back().key().asMinimalString(),
-                    val.left() == null ? StringUtil.NA : val.left().key().asMinimalString(),
-                    val.right() == null ? StringUtil.NA : val.right().key().asMinimalString(),
-                    val.front() == null ? StringUtil.NA : val.front().key().asMinimalString());
+                    val.back() == null ? StringUtil.NA : ofKey(val.back().key()),
+                    val.left() == null ? StringUtil.NA : ofKey(val.left().key()),
+                    val.right() == null ? StringUtil.NA : ofKey(val.right().key()),
+                    val.front() == null ? StringUtil.NA : ofKey(val.front().key()));
             }
 
             public PotDecorations parse(final String str) {
@@ -1087,21 +1081,20 @@ public class ItemUtil {
         final DataParser.Parser<D> prs = parsers.get(dtc); if (prs == null) return;
         final D pd = prs.parse(data);
         if (pd == null) {
-            Main.log_warn("Couldnt parse '" + data + "' for " + dtc.key().asMinimalString());
+            Main.log_warn("Couldnt parse '" + data + "' for " + ofKey(dtc.key()));
             return;
         }
         it.setData(dtc, pd);
     }
 
-    private static <K extends net.kyori.adventure.key.Keyed> @Nullable String ofKey(final @Nullable K k) {
+    private static <K extends net.kyori.adventure.key.Keyed> @Nullable String ofKey(final @Nullable TypedKey<K> k) {
         if (k == null) return null;
         return k.key().asMinimalString();
     }
 
-    private static <K extends Keyed> @Nullable String ofRegKey(final Registry<K> reg, final @Nullable K k) {
+    private static <K extends net.kyori.adventure.key.Keyed> @Nullable String ofKey(final @Nullable K k) {
         if (k == null) return null;
-        final NamespacedKey key = reg.getKey(k);
-        return key == null ? null : key.asMinimalString();
+        return k.key().asMinimalString();
     }
 
     public static double getTrimMod(final ItemType ti, final Attribute atr) {

@@ -461,8 +461,8 @@ public class MainLis implements Listener {
         }
 
         final BVec loc = BVec.of(e.getLocation());
-        final int dstSq = loc.distAbs(cr.getWorld().getSpawnLocation()) >> (DST_DEL
-            - (cr.getWorld().getEnvironment() == World.Environment.NETHER ? 2 : 0));
+        final int dstSq = loc.distAbs(cr.getWorld().getSpawnLocation()) >>
+            (DST_DEL + World.Environment.NETHER.getId());
         final Player near = LocUtil.getClsChEnt(loc, SPAWN_DST, Player.class, null);
         if (near == null) {
             cr.remove();
@@ -481,6 +481,12 @@ public class MainLis implements Listener {
                     new ItemType[] {ItemType.COPPER_BOOTS, ItemType.COPPER_LEGGINGS, ItemType.COPPER_CHESTPLATE, ItemType.COPPER_HELMET, ItemType.COPPER_AXE, inVeh ? ItemType.COPPER_SPEAR : ItemType.COPPER_SWORD},
                     new ItemType[] {ItemType.IRON_BOOTS, ItemType.IRON_LEGGINGS, ItemType.IRON_CHESTPLATE, ItemType.IRON_HELMET, ItemType.IRON_AXE, inVeh ? ItemType.IRON_SPEAR : ItemType.IRON_SWORD, ItemType.SHIELD},
                     new ItemType[] {ItemType.DIAMOND_BOOTS, ItemType.DIAMOND_LEGGINGS, ItemType.DIAMOND_CHESTPLATE, ItemType.DIAMOND_HELMET, ItemType.DIAMOND_AXE, inVeh ? ItemType.DIAMOND_SPEAR : ItemType.DIAMOND_SWORD, ItemType.SHIELD});
+                break;
+            case FROSTBITE:
+                wearChance(cr, dstSq, new ItemType[] {ItemType.LEATHER_BOOTS, ItemType.LEATHER_LEGGINGS, ItemType.LEATHER_CHESTPLATE, ItemType.LEATHER_HELMET, ItemType.WOODEN_AXE, inVeh ? ItemType.WOODEN_SPEAR : ItemType.ICE_BALL},
+                    new ItemType[] {ItemType.COPPER_BOOTS, ItemType.COPPER_LEGGINGS, ItemType.COPPER_CHESTPLATE, ItemType.COPPER_HELMET, ItemType.COPPER_AXE, inVeh ? ItemType.COPPER_SPEAR : ItemType.ICE_BALL},
+                    new ItemType[] {ItemType.IRON_BOOTS, ItemType.IRON_LEGGINGS, ItemType.IRON_CHESTPLATE, ItemType.IRON_HELMET, ItemType.IRON_AXE, inVeh ? ItemType.IRON_SPEAR : ItemType.ICE_BALL, ItemType.SHIELD},
+                    new ItemType[] {ItemType.DIAMOND_BOOTS, ItemType.DIAMOND_LEGGINGS, ItemType.DIAMOND_CHESTPLATE, ItemType.DIAMOND_HELMET, ItemType.DIAMOND_AXE, inVeh ? ItemType.DIAMOND_SPEAR : ItemType.ICE_BALL, ItemType.SHIELD});
                 break;
             case DROWNED:
                 wearChance(cr, dstSq, new ItemType[] {ItemType.LEATHER_BOOTS, ItemType.LEATHER_LEGGINGS, ItemType.LEATHER_CHESTPLATE, ItemType.LEATHER_HELMET, ItemType.FISHING_ROD, inVeh ? ItemType.WOODEN_SPEAR : ItemType.WOODEN_SWORD},
@@ -595,7 +601,7 @@ public class MainLis implements Listener {
     private static final TrimMaterial[] MATS = IStrap.getAll(RegistryKey.TRIM_MATERIAL).toArray(new TrimMaterial[0]);
     private static final TrimPattern[] TRIMS = IStrap.getAll(RegistryKey.TRIM_PATTERN).toArray(new TrimPattern[0]);
 
-    private static final int WEAR_DEL = 1;
+    private static final int WEAR_DEL = 2;
     private static void wearChance(final LivingEntity le, final int dstSq, final ItemType[]... mts) {
         final int wear = dstSq >> WEAR_DEL;
         if (wear == 0) return;
@@ -615,6 +621,7 @@ public class MainLis implements Listener {
         // x y x y
         // x x y y
 
+        final int trim = (wear >> WEAR_DEL) + 1;
         final TrimPattern trim1 = ClassUtil.rndElmt(TRIMS);
         final TrimPattern trim2 = ClassUtil.rndElmt(TRIMS);
         final TrimMaterial matX = ClassUtil.rndElmt(MATS);
@@ -622,7 +629,7 @@ public class MainLis implements Listener {
         switch (Main.srnd.nextInt(3)) {
             case 0: // x y x y
                 for (final EquipmentSlot es : EquipmentSlot.values()) {
-                    if (!es.isArmor()) continue;
+                    if (!es.isArmor() || Main.srnd.nextInt(trim) == 0) continue;
                     final ItemStack ar = eq.getItem(es);
                     if (ItemUtil.isBlank(ar, false)) continue;
                     final TrimMaterial mat = (es.ordinal() & 1) == 0 ? matX : matY;
@@ -633,7 +640,7 @@ public class MainLis implements Listener {
                 break;
             case 1: // x y y x
                 for (final EquipmentSlot es : EquipmentSlot.values()) {
-                    if (!es.isArmor()) continue;
+                    if (!es.isArmor() || Main.srnd.nextInt(trim) == 0) continue;
                     final ItemStack ar = eq.getItem(es);
                     if (ItemUtil.isBlank(ar, false)) continue;
                     final TrimMaterial mat = (es.ordinal() & 3) < 2 ? matX : matY;
@@ -643,9 +650,8 @@ public class MainLis implements Listener {
                 }
                 break;
             default: // x x x x
-                final ItemStack itX = matType(matX).createItemStack();
                 for (final EquipmentSlot es : EquipmentSlot.values()) {
-                    if (!es.isArmor()) continue;
+                    if (!es.isArmor() || Main.srnd.nextInt(trim) == 0) continue;
                     final ItemStack ar = eq.getItem(es);
                     if (ItemUtil.isBlank(ar, false)) continue;
                     ar.setData(DataComponentTypes.TRIM, ItemArmorTrim.itemArmorTrim(
