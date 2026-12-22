@@ -39,6 +39,8 @@ public class IStrap implements PluginBootstrap {
 
     public static final String space = "immensia";
 
+    private static final String LUNGE = "lunge";
+
     public static NamespacedKey key(final String key) {
         final int ix = key.indexOf(':');
         return ix == -1 ? new NamespacedKey(space, key.toLowerCase(Locale.ROOT))
@@ -55,6 +57,11 @@ public class IStrap implements PluginBootstrap {
         cntx.getLifecycleManager().registerEventHandler(RegistryEvents
             .entryAdd(RegistryKey.ENCHANTMENT).newHandler(event -> {// Increase the max level to 2x
                 final EnchantmentRegistryEntry.Builder bld = event.builder();
+                if (LUNGE.equals(event.key().key().asMinimalString())) {
+                    bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set.of(ItemType.COPPER_SPEAR,
+                        ItemType.DIAMOND_SPEAR, ItemType.IRON_SPEAR, ItemType.STONE_SPEAR, ItemType.WOODEN_SPEAR,
+                        ItemType.GOLDEN_SPEAR, ItemType.NETHERITE_SPEAR, ItemType.TRIDENT)));
+                }
                 bld.maxLevel(bld.maxLevel() == 1 ? 1 : bld.maxLevel() << 1);
             })
         );
@@ -126,11 +133,6 @@ public class IStrap implements PluginBootstrap {
         return nk == null ? key(val.key()) : nk;
     }
 
-    @Deprecated
-    public static <E extends Keyed> List<E> retrieveAll(final RegistryKey<E> reg) {
-        return getAll(reg);
-    }
-
     public static <E extends Keyed> List<E> getAll(final RegistryKey<E> reg) {
         final Registry<E> rg = RegistryAccess.registryAccess().getRegistry(reg);
         return rg.stream().collect(Collectors.toList());
@@ -173,11 +175,6 @@ public class IStrap implements PluginBootstrap {
     @SuppressWarnings("unchecked")
     private static <T extends Keyed> boolean has(final Tag<T> tag, final TypedKey<?> val) {
         return tag.contains((TypedKey<T>) val);
-    }
-
-    @Deprecated
-    public static <T extends Keyed> Set<T> getAll(final TagKey<T> tk, final RegistryKey<T> ignored) {
-        return getAll(tk);
     }
 
     @SuppressWarnings("unchecked")

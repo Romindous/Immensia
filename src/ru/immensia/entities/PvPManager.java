@@ -64,6 +64,7 @@ public class PvPManager implements Listener {
     //weapon block breaks if !shield || axe
 
     private static final float MELEE_BREAK_SEC = 2f;
+    private static final float CD_SCALE = 1.5f;
     private static final int DHIT_CLD = 3;
     private static final int BLCK_CLD = 0;
     private static final int HIT_DUR = 8;
@@ -73,7 +74,7 @@ public class PvPManager implements Listener {
     private static final float CRIT_CHARGE = 0.85f;
 
     private static final UseCooldown STAB_USE_CD = UseCooldown
-        .useCooldown(4f).cooldownGroup(IStrap.key("stab_cd")).build();
+        .useCooldown(MELEE_BREAK_SEC * CD_SCALE).cooldownGroup(IStrap.key("stab_cd")).build();
     private static final PersistentDataKey<Boolean> STAB_PDC_KEY = PersistentDataKey
         .of(IStrap.key("stab"), PersistentDataType.BOOLEAN);
     private static final List<DamageReduction> BLOCK_REDS = ItemType.SHIELD
@@ -84,7 +85,7 @@ public class PvPManager implements Listener {
         .horizontalBlockingAngle(60).factor(1f).build();
     private static final BlocksAttacks MELEE_BLOCK = BlocksAttacks.blocksAttacks().blockDelaySeconds(0f)
         .disableSound(org.bukkit.Sound.BLOCK_COPPER_BULB_BREAK).blockSound(org.bukkit.Sound.BLOCK_COPPER_BULB_STEP)
-        .disableCooldownScale(1.5f)/*.bypassedBy(RegTag.BYPASSES_WEAPON.tagKey())*/.addDamageReduction(DMG_RED).build();
+        .disableCooldownScale(CD_SCALE)/*.bypassedBy(RegTag.BYPASSES_WEAPON.tagKey())*/.addDamageReduction(DMG_RED).build();
 
     public PvPManager() {
         reload();
@@ -294,7 +295,11 @@ public class PvPManager implements Listener {
                 eq.setItemInMainHand(hand);
             }
 
-            if (target instanceof HumanEntity heTgt) {
+            if (target instanceof HumanEntity heTgt) {// M v P
+                if (DamageType.SPEAR.equals(ds.getDamageType())
+                    && mb.getActiveItemUsedTime() != 0)
+                    mb.completeUsingActiveItem();
+
                 if (heTgt.isBlocking() && (wpn == null
                     || wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC)) {
                     final ItemStack shld = heTgt.getActiveItem();
@@ -306,7 +311,7 @@ public class PvPManager implements Listener {
                         }
                     }
                 }
-            } else if (target instanceof Mob) {
+            } else if (target instanceof Mob) {// M v M
                 final ItemStack shd = target.getEquipment().getItemInOffHand();
                 if (ItemUtil.is(shd, ItemType.SHIELD)) {
                     target.getWorld().playSound(Sound.sound(org.bukkit.Sound.ITEM_SHIELD_BLOCK,
@@ -463,7 +468,6 @@ public class PvPManager implements Listener {
         if (it != null) item.setItemStack(it);
     }
 
-    private static final double AS_BUFF = 0.8d;
     public static @Nullable ItemStack updatePvPItem(final ItemStack it) {
 //        Bukkit.broadcast(TCUtil.form("01-" + it));
         if (it == null) return null;
@@ -489,7 +493,7 @@ public class PvPManager implements Listener {
                 if (!Attribute.ATTACK_SPEED.equals(en.attribute())) continue;
                 final AttributeModifier mod = en.modifier();
                 bld.addModifier(en.attribute(), new AttributeModifier(mod.getKey(),
-                    mod.getAmount() * AS_BUFF, mod.getOperation()), en.getGroup(), en.display());
+                    mod.getAmount() * CRIT_CHARGE, mod.getOperation()), en.getGroup(), en.display());
             }
             it.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, bld.build());
             if (spear) it.setData(DataComponentTypes.USE_COOLDOWN, STAB_USE_CD);

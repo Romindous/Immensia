@@ -21,7 +21,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.FurnaceSmeltEvent;
 import org.bukkit.event.inventory.FurnaceStartSmeltEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
@@ -342,30 +341,27 @@ public final class CraftManager implements Listener {
         }
     }
 
-    //FurnaceBurnEvent change burn time
-    @EventHandler
+    /*@EventHandler
     public void onCook(final FurnaceSmeltEvent e) {
         final Recipe rc = e.getRecipe();
         if (rc == null) return;
         if (e.getBlock().getState() instanceof Furnace) {
             final CookingRecipe<?> src = CraftManager.getRecipe(((Keyed) rc).getKey(), CookingRecipe.class);
             final ItemStack ti = e.getSource();
-            if (src != null) {
-                if (src.getInputChoice().test(ti)) return;
-                Bukkit.removeRecipe(src.getKey());
-                final Class<?> cls = rc.getClass();
-                final Iterator<Recipe> rci = Bukkit.recipeIterator();
-                while (rci.hasNext()) {
-                    final Recipe orc = rci.next();
-                    if (orc.getClass() == cls && ((CookingRecipe<?>) orc).getInputChoice().test(ti)) {
-                        e.setResult(orc.getResult());
-                        break;
-                    }
+            if (src == null || src.getInputChoice().test(ti)) return;
+            Bukkit.removeRecipe(src.getKey());
+            final Class<?> cls = rc.getClass();
+            final Iterator<Recipe> rci = Bukkit.recipeIterator();
+            while (rci.hasNext()) {
+                final Recipe orc = rci.next();
+                if (orc.getClass() == cls && ((CookingRecipe<?>) orc).getInputChoice().test(ti)) {
+                    e.setResult(orc.getResult());
+                    break;
                 }
-                Bukkit.addRecipe(src);
             }
+            Bukkit.addRecipe(src);
         }
-    }
+    }*/
 
     //FurnaceBurnEvent change burn time
     @EventHandler
