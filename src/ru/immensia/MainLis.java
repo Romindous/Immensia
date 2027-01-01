@@ -15,6 +15,7 @@ import io.papermc.paper.datacomponent.item.ItemArmorTrim;
 import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.*;
@@ -317,7 +318,7 @@ public class MainLis implements Listener {
                 e.setCancelled(true);
                 final Player pl = (Player) e.getWhoClicked();
                 ItemUtil.giveItemsTo(pl, curr);
-                pl.getWorld().playSound(pl, Sound.BLOCK_GRINDSTONE_USE, 1f, 1f);
+                pl.getWorld().playSound(pl, org.bukkit.Sound.BLOCK_GRINDSTONE_USE, 1f, 1f);
                 for (final ItemStack i : ginv) {
                     if (i == null) continue;
                     i.setAmount(ItemUtil.is(i, BOOK_TYPE) ? i.getAmount() - 1 : 0);
@@ -399,6 +400,8 @@ public class MainLis implements Listener {
                                 b.setBlockData(ag, false);
                                 p.swingHand(e.getHand());
                                 p.damageItemStack(e.getHand(), 1);
+                                p.getWorld().playSound(Sound.sound(org.bukkit.Sound.BLOCK_CROP_BREAK,
+                                    p, 1f, 0.8f), p);
                             }
                         }
                         break;

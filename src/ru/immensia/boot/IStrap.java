@@ -39,7 +39,7 @@ public class IStrap implements PluginBootstrap {
 
     public static final String space = "immensia";
 
-    private static final String LUNGE = "lunge";
+    private static final String LUNGE = "lunge", LOOTING = "looting", KNOCKBACK = "knockback", FIRE_ASPECT = "fire_aspect", IMPALING = "impaling", BREACH = "breach";
 
     public static NamespacedKey key(final String key) {
         final int ix = key.indexOf(':');
@@ -57,10 +57,30 @@ public class IStrap implements PluginBootstrap {
         cntx.getLifecycleManager().registerEventHandler(RegistryEvents
             .entryAdd(RegistryKey.ENCHANTMENT).newHandler(event -> {// Increase the max level to 2x
                 final EnchantmentRegistryEntry.Builder bld = event.builder();
-                if (LUNGE.equals(event.key().key().asMinimalString())) {
-                    bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set.of(ItemType.COPPER_SPEAR,
-                        ItemType.DIAMOND_SPEAR, ItemType.IRON_SPEAR, ItemType.STONE_SPEAR, ItemType.WOODEN_SPEAR,
-                        ItemType.GOLDEN_SPEAR, ItemType.NETHERITE_SPEAR, ItemType.TRIDENT)));
+                switch (event.key().key().asMinimalString()) {
+                    case KNOCKBACK -> bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set
+                        .of(ItemType.COPPER_SWORD, ItemType.DIAMOND_SWORD, ItemType.IRON_SWORD, ItemType.STONE_SWORD,
+                            ItemType.NETHERITE_SWORD, ItemType.WOODEN_SWORD, ItemType.GOLDEN_SWORD)));
+                    case LUNGE -> bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set
+                        .of(ItemType.COPPER_SPEAR, ItemType.DIAMOND_SPEAR, ItemType.IRON_SPEAR, ItemType.STONE_SPEAR,
+                            ItemType.GOLDEN_SPEAR, ItemType.NETHERITE_SPEAR, ItemType.TRIDENT, ItemType.WOODEN_SPEAR)));
+                    case LOOTING -> bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set
+                        .of(ItemType.COPPER_SWORD, ItemType.DIAMOND_SWORD, ItemType.IRON_SWORD, ItemType.STONE_SWORD, ItemType.WOODEN_SWORD,
+                            ItemType.NETHERITE_SWORD, ItemType.COPPER_SPEAR, ItemType.DIAMOND_SPEAR, ItemType.IRON_SPEAR, ItemType.STONE_SPEAR,
+                            ItemType.WOODEN_SPEAR, ItemType.GOLDEN_SPEAR, ItemType.NETHERITE_SPEAR, ItemType.TRIDENT, ItemType.COPPER_AXE,
+                            ItemType.DIAMOND_AXE, ItemType.IRON_AXE, ItemType.STONE_AXE, ItemType.WOODEN_AXE, ItemType.GOLDEN_AXE,
+                            ItemType.NETHERITE_AXE, ItemType.GOLDEN_SWORD)));
+                    case FIRE_ASPECT -> bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set
+                        .of(ItemType.COPPER_SWORD, ItemType.DIAMOND_SWORD, ItemType.IRON_SWORD, ItemType.STONE_SWORD, ItemType.WOODEN_SWORD,
+                            ItemType.GOLDEN_SWORD, ItemType.NETHERITE_SWORD, ItemType.COPPER_SPEAR, ItemType.DIAMOND_SPEAR, ItemType.IRON_SPEAR,
+                            ItemType.STONE_SPEAR, ItemType.WOODEN_SPEAR, ItemType.GOLDEN_SPEAR, ItemType.NETHERITE_SPEAR, ItemType.COPPER_AXE,
+                            ItemType.DIAMOND_AXE, ItemType.IRON_AXE, ItemType.STONE_AXE, ItemType.WOODEN_AXE, ItemType.GOLDEN_AXE, ItemType.NETHERITE_AXE)));
+                    case IMPALING -> bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set
+                        .of(ItemType.COPPER_SPEAR, ItemType.DIAMOND_SPEAR, ItemType.IRON_SPEAR, ItemType.STONE_SPEAR,
+                            ItemType.WOODEN_SPEAR, ItemType.GOLDEN_SPEAR, ItemType.NETHERITE_SPEAR, ItemType.TRIDENT)));
+                    case BREACH -> bld.supportedItems(RegistrySet.keySetFromValues(RegistryKey.ITEM, Set
+                        .of(ItemType.MACE, ItemType.COPPER_AXE, ItemType.DIAMOND_AXE, ItemType.IRON_AXE,
+                            ItemType.STONE_AXE, ItemType.WOODEN_AXE, ItemType.GOLDEN_AXE, ItemType.NETHERITE_AXE)));
                 }
                 bld.maxLevel(bld.maxLevel() == 1 ? 1 : bld.maxLevel() << 1);
             })

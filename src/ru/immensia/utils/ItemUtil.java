@@ -1108,7 +1108,7 @@ public class ItemUtil {
 
         } else if (ti == ItemType.COPPER_INGOT) {//more kick, less mining
             if (atr.equals(ATTACK_KNOCKBACK)) return 0.2d;
-            else if (atr.equals(ATTACK_SPEED)) return 0.1d;
+            else if (atr.equals( ATTACK_SPEED)) return 0.1d;
             else if (atr.equals(BLOCK_BREAK_SPEED)) return -0.1d;
             else if (atr.equals(GRAVITY)) return -0.1d;
 

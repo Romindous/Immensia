@@ -18,7 +18,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
@@ -27,10 +29,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityPickupItemEvent;
-import org.bukkit.event.entity.EntityResurrectEvent;
-import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -187,7 +186,6 @@ public class PvPManager implements Listener {
                 lvl = mhd.getEnchantmentLevel(Enchantment.IMPALING);
                 if (lvl == 0 || (!le.isInRain() && !le.isInWater())) break;
                 e.setDamage(lvl * 2.5d + e.getDamage());
-                break;
             default:
                 break;
         }
@@ -200,13 +198,15 @@ public class PvPManager implements Listener {
             if (damager instanceof final Player dmgrPl) {//P v P
                 final PlayerInventory inv = dmgrPl.getInventory();
                 final ItemStack hand = inv.getItemInMainHand();
-                final Weapon wpn = hand.getData(DataComponentTypes.WEAPON);
+                /*final Weapon wpn = hand.getData(DataComponentTypes.WEAPON);
                 if (wpn != null && wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC) {
                     hand.setData(DataComponentTypes.WEAPON, Weapon.weapon()
                         .itemDamagePerAttack(wpn.itemDamagePerAttack())
                         .disableBlockingForSeconds(MELEE_BREAK_SEC).build());
                     inv.setItemInMainHand(hand);
-                }
+                }*/
+
+                fallDmg(target, dmgrPl, e);
 
                 if (DamageType.SPEAR.equals(ds.getDamageType()) && dmgrPl.getActiveItemUsedTime() != 0)
                     dmgrPl.getPersistentDataContainer().set(STAB_PDC_KEY, true);
@@ -295,10 +295,11 @@ public class PvPManager implements Listener {
                 eq.setItemInMainHand(hand);
             }
 
+            if (DamageType.SPEAR.equals(ds.getDamageType())
+                && mb.getActiveItemUsedTime() != 0)
+                mb.completeUsingActiveItem();
+
             if (target instanceof HumanEntity heTgt) {// M v P
-                if (DamageType.SPEAR.equals(ds.getDamageType())
-                    && mb.getActiveItemUsedTime() != 0)
-                    mb.completeUsingActiveItem();
 
                 if (heTgt.isBlocking() && (wpn == null
                     || wpn.disableBlockingForSeconds() != MELEE_BREAK_SEC)) {
@@ -325,6 +326,23 @@ public class PvPManager implements Listener {
                 }
             }
         }
+    }
+
+    public static final float FALL_MUL = 0.4f;
+    public static final float FALL_DST = 2f;
+    public static final double Y_OFFSET = -0.4f;
+    private static void fallDmg(final LivingEntity tgt, final LivingEntity dmgr, final EntityDamageByEntityEvent e) {
+        final float fall = dmgr.getFallDistance();
+        final AttributeInstance ai = dmgr.getAttribute(Attribute.SAFE_FALL_DISTANCE);
+        if ((ai == null ? FALL_DST : (float) ai.getValue()) > fall) return;
+        final float fd = fall * FALL_MUL;
+        final BlockData bd = tgt.getLocation().add(0d, Y_OFFSET, 0d).getBlock().getBlockData();
+        if (bd.getMaterial().isAir()) EntityUtil.effect(tgt,
+            org.bukkit.Sound.ITEM_MACE_SMASH_AIR, 1.6f - 0.1f * fd, Particle.WHITE_SMOKE);
+        else EntityUtil.effect(tgt, org.bukkit.Sound.ITEM_MACE_SMASH_AIR,
+            1.6f - 0.1f * fd, Particle.DUST_PILLAR, bd);
+        e.setDamage(e.getDamage() + fd);
+        dmgr.setFallDistance(fd);
     }
 
     @EventHandler
